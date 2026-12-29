@@ -1,6 +1,6 @@
 # SEKAI//OTAKU
 
-Development target `v0.2.0-alpha` | [Previous release candidate review](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
+Unreleased `v0.2.0-alpha` | [MIT License](LICENSE) | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
 
 A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
 
@@ -16,7 +16,7 @@ Genre lists are cached separately in memory for up to 24 hours. Opening either b
 
 ## Local setup
 
-Verified with Node 22.24.0 and npm 11.7.0. Run these commands in PowerShell from the project directory on D:. The cache, temporary directory, and browser installations are local to this checkout.
+Verified with Node 22.24.0 and npm 11.7.0. Run these commands in PowerShell from the project directory. The cache, temporary directory, and browser installations are local to this checkout.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path '.local\npm-cache','.local\tmp','.local\playwright' | Out-Null
@@ -76,6 +76,12 @@ node qa/performance.mjs
 ## Catalogue source and privacy
 
 MyAnimeList is the catalogue source. Tenrai provides its public metadata through an unauthenticated, unofficial API. Search terms and request metadata reach Tenrai when catalogue features use the adapter. Poster requests go to the MyAnimeList image CDN. Personal entries and settings stay in IndexedDB unless exported. IDs in detail requests and poster URLs can reveal interests. Search terms appear in the URL and may appear in browser history and host logs. External services receive network information such as IP addresses. No analytics or cloud sync is included. Discovery and search request Tenrai’s adult-content filter and also drop entries with known explicit ratings or genre tags. Filtering depends on the provider’s metadata and labelling. Tenrai offers no uptime guarantee, and public distribution of third-party artwork and descriptions may require permission from their owners. [Tenrai documentation](https://api.tenrai.org/documentation) · [Terms](https://tenrai.org/terms) · [Privacy policy](https://tenrai.org/privacy)
+
+## License and third-party rights
+
+Copyright © 2026 IsmaHaa12. The [MIT License](LICENSE) covers project-owned source code and documentation. Keep the copyright and permission notices with copies or substantial portions of the software.
+
+Third-party artwork, catalogue data (including descriptions), trademarks and dependencies are outside this grant. Their owners retain their rights. Dependencies carry their own licenses. Review applicable terms before redistributing content or hosting the application. The npm package stays private to prevent accidental publication.
 
 ## Dependency review
 
