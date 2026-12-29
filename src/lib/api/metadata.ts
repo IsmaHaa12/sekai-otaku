@@ -41,6 +41,16 @@ export interface BrowseFilters {
   sort: keyof typeof browseSorts
 }
 
+export function validFilters(kind: WorkKind, filters: BrowseFilters) {
+  const { genres, format, status, year, minScore, sort } = filters
+  return genres.every(id => Number.isSafeInteger(id) && id > 0)
+    && (!format || workFormats[kind].some(([key]) => key === format))
+    && (!status || releaseStatuses[kind].some(([key]) => key === status))
+    && (year === undefined || (Number.isInteger(year) && year >= 1000 && year <= 9999))
+    && (minScore === undefined || minimumScores.includes(minScore))
+    && Object.hasOwn(browseSorts, sort)
+}
+
 export type MetadataSummary = MetadataBase & (
   | { kind: 'anime'; totalEpisodes: number | null; genres: Genre[]; episodeMinutes?: number }
   | { kind: 'manga'; totalChapters: number | null; totalVolumes: number | null; genres: Genre[] }
@@ -81,9 +91,12 @@ export interface MetadataPage {
   items: MetadataSummary[]
   page: number
   hasNextPage: boolean
+  providerTotal?: number
 }
 
 export interface MetadataProvider {
+  getGenres(kind: WorkKind, signal?: AbortSignal): Promise<Genre[]>
+  browse(kind: WorkKind, filters: BrowseFilters, page?: number, signal?: AbortSignal): Promise<MetadataPage>
   search(kind: MediaKind, query: string, page?: number, signal?: AbortSignal, format?: string): Promise<MetadataPage>
   getDetails(kind: MediaKind, malId: number, signal?: AbortSignal): Promise<MetadataDetails>
   discover(list: DiscoveryList, page?: number, signal?: AbortSignal, format?: string): Promise<MetadataPage>
