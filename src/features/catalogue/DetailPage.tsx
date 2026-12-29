@@ -1,3 +1,4 @@
+import { SaveControl } from '../collection/Controls'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -167,6 +168,7 @@ export function DetailPage({ kind }: { kind: MediaKind }) {
               <a className="control control-neutral" href={item.sourceUrl}>
                 View on MyAnimeList <ArrowUpRight size={17} aria-hidden="true" />
               </a>
+              <SaveControl key={item.kind + item.malId} item={item} detail />
               <Description key={`${item.kind}:${item.malId}`} item={item} />
             </>
           )}

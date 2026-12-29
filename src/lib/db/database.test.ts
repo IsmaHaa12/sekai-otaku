@@ -67,12 +67,12 @@ describe('versioned local storage', () => {
 
     const next = new Dexie(database.name)
     next.version(1).stores(schemaV1)
-    next.version(2).stores({ ...schemaV1, animeEntries: 'malId, status' }).upgrade(async (transaction) => {
+    next.version(3).stores({ ...schemaV1, animeEntries: 'malId, status', characterEntries: 'malId, *tags' }).upgrade(async (transaction) => {
       await transaction.table('settings').put({ key: 'migration-fixture', value: true })
     })
     try {
       await next.open()
-      expect(next.verno).toBe(2)
+      expect(next.verno).toBe(3)
       expect(await next.table('animeEntries').where('status').equals('watching').first()).toEqual(anime)
       expect(await next.table('mangaEntries').get(42)).toEqual(manga)
       expect(await next.table('characterEntries').get(42)).toEqual(character)
@@ -89,7 +89,7 @@ describe('versioned local storage', () => {
 
     const next = new Dexie(database.name)
     next.version(1).stores(schemaV1)
-    next.version(2).stores(schemaV1).upgrade(async (transaction) => {
+    next.version(3).stores(schemaV1).upgrade(async (transaction) => {
       await transaction.table('animeEntries').delete(42)
       throw new Error('Migration fixture failed')
     })
@@ -99,7 +99,7 @@ describe('versioned local storage', () => {
       next.close()
     }
     await database.open()
-    expect(database.verno).toBe(1)
+    expect(database.verno).toBe(2)
     expect(await database.animeEntries.get(42)).toEqual(anime)
   })
 })

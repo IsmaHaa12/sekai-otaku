@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
 import './styles/global.css'
 import './styles/catalogue.css'
+import './styles/library.css'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: {

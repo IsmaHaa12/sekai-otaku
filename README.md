@@ -1,6 +1,6 @@
 # SEKAI//OTAKU
 
-A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. The catalogue supports anime, manga, and character search, current-season anime, and top and popular lists. Detail pages show source links, related works, character appearances, and voice actors where available. Collection editing, statistics, and backups are scheduled for later phases.
+A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Statistics and backups are scheduled for later phases.
 
 ## Local setup
 
@@ -32,6 +32,8 @@ npm.cmd audit
 ```
 
 ## Architecture
+
+- `src/features/collection` uses live IndexedDB queries for the dashboard, personal lists, and gallery. The v2 migration adds character tags and preserves existing categories. Progress buttons read the latest values inside a write transaction. A revised total below saved progress allows decreases and blocks increases. Opening a saved detail refreshes its metadata. Lists and editors work during provider outages while the app is reachable. Posters need CDN access or browser cache.
 
 - `src/app` contains the responsive shell. `src/features/catalogue` owns search, discovery, and detail pages. The search term, discovery list, formats, and page are represented in the URL. Format filters are available on supported endpoints. Cast loads on demand from the selected detail page.
 - `src/lib/api` defines the application’s metadata types and the shared Tenrai adapter. The adapter validates consumed fields before normalization, retains MAL IDs, and limits concurrency to one in-flight request with at least 550 ms between request starts per app instance. Search pauses for 400 ms after editing and cancels obsolete queries. TanStack Query caches and deduplicates requests by search, list, or record identity. It delegates retry decisions to the adapter, which allows up to two retries for transient failures and honors Tenrai’s shared-IP rate-limit cooldown.

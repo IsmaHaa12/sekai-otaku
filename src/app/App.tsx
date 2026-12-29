@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, BarChart3, BookOpen, Clapperboard, Compass, Database, House,
+  ArrowLeft, BarChart3, BookOpen, Clapperboard, Compass, House,
   Menu, Settings, Sparkles, Users, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -8,7 +8,7 @@ import { ActionLink, Button, Panel } from '../components/ui'
 import { CataloguePage, DiscoveryPage } from '../features/catalogue/CataloguePage'
 import { DetailPage } from '../features/catalogue/DetailPage'
 import { media } from '../features/catalogue/shared'
-import { db } from '../lib/db/database'
+import { Dashboard, Library } from '../features/collection/Library'
 
 const pages = [
   { path: '/', label: 'Dashboard', icon: House, tone: 'lavender', description: '' },
@@ -20,21 +20,7 @@ const pages = [
   { path: '/settings', label: 'Settings', icon: Settings, tone: 'mint', description: 'Manage display preferences and collection backups.' },
 ] as const
 
-const collectionPages = pages.slice(1, 4)
 type Page = (typeof pages)[number]
-
-function useStorageStatus() {
-  const [status, setStatus] = useState<'checking' | 'ready' | 'unavailable'>('checking')
-  useEffect(() => {
-    let active = true
-    void db.open().then(
-      () => { if (active) setStatus('ready') },
-      () => { if (active) setStatus('unavailable') },
-    )
-    return () => { active = false }
-  }, [])
-  return status
-}
 
 function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -72,51 +58,13 @@ function Navigation() {
           </NavLink>
         ))}
       </nav>
+      <nav aria-label="Personal collections" className="library-nav">
+        <NavLink to="/" end><House size={19} />Home</NavLink>
+        {Object.values(media).map(({ path, label, icon: Icon }) => (
+          <NavLink key={path} to={'/library' + path}><Icon size={19} />My {label}</NavLink>
+        ))}
+      </nav>
     </aside>
-  )
-}
-
-function Dashboard() {
-  const status = useStorageStatus()
-  const storageText = {
-    checking: 'Checking local storage…',
-    ready: 'Local storage is ready in this browser.',
-    unavailable: 'Local storage is unavailable in this browser.',
-  }[status]
-
-  return (
-    <>
-      <Panel className="hero" aria-labelledby="page-title">
-        <div className="hero-content">
-          <h1 id="page-title" tabIndex={-1}>Your anime universe,<br /> your rules.</h1>
-          <p>A personal space for the stories you watch, the manga you read, and the characters you keep close.</p>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="hero-card hero-card-back"><BookOpen size={45} strokeWidth={1.7} /></div>
-          <div className="hero-card hero-card-front"><Clapperboard size={52} strokeWidth={1.7} /></div>
-          <Sparkles className="hero-spark" size={37} strokeWidth={1.7} />
-        </div>
-      </Panel>
-      <section className="collection" aria-labelledby="collection-title">
-        <h2 id="collection-title">Browse the catalogue</h2>
-        <div className="collection-grid">
-          {collectionPages.map(({ path, label, description, icon: Icon, tone }) => (
-            <Link key={path} className="collection-card panel" to={path}>
-              <div className="collection-card-top">
-                <span className={`icon-tile tone-${tone}`}><Icon size={23} aria-hidden="true" /></span>
-                <ArrowRight size={21} aria-hidden="true" />
-              </div>
-              <h3>{label}</h3>
-              <p>{description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <p className="storage-status" role="status">
-        <Database size={18} aria-hidden="true" />
-        {storageText}
-      </p>
-    </>
   )
 }
 
@@ -147,7 +95,8 @@ export function App() {
   const previousPath = useRef(pathname)
 
   useEffect(() => {
-    const label = pages.find((page) => matchPath(page.path, pathname))?.label ?? 'Page not found'
+    const library = Object.values(media).find(({ path }) => matchPath('/library' + path, pathname))
+    const label = library ? 'My ' + library.label : pages.find((page) => matchPath(page.path, pathname))?.label ?? 'Page not found'
     const isDetail = Object.values(media).some(({ path }) => matchPath(`${path}/:malId`, pathname))
     if (!isDetail) document.title = `${label} · SEKAI//OTAKU`
     if (pathname !== previousPath.current) {
@@ -160,9 +109,13 @@ export function App() {
     <div className="app-shell">
       <a className="skip-link" href="#main">Skip to content</a>
       <Navigation />
+
       <main id="main" tabIndex={-1} className="content">
         <Routes>
           <Route index element={<Dashboard />} />
+          <Route path="/library/anime" element={<Library key="anime" kind="anime" />} />
+          <Route path="/library/manga" element={<Library key="manga" kind="manga" />} />
+          <Route path="/library/characters" element={<Library key="character" kind="character" />} />
           <Route path="/discover" element={<DiscoveryPage />} />
           <Route path="/anime" element={<CataloguePage key="anime" kind="anime" />} />
           <Route path="/manga" element={<CataloguePage key="manga" kind="manga" />} />

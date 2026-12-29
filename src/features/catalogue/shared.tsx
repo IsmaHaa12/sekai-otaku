@@ -1,3 +1,4 @@
+import { SaveControl } from '../collection/Controls'
 import { ArrowLeft, ArrowRight, BookOpen, Clapperboard, ImageOff, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -107,6 +108,7 @@ export function PosterGrid({ items }: { items: MetadataSummary[] }) {
                 {caption && <p>{caption}</p>}
               </div>
             </Link>
+            <SaveControl item={item} />
           </li>
         )
       })}

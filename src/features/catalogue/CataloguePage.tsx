@@ -48,6 +48,7 @@ export function CataloguePage({ kind }: { kind: MediaKind }) {
         <div><h1 id="page-title" tabIndex={-1}>{label}</h1>
           <p>{kind === 'character' ? 'Find characters by name and explore their roles.' : `Find ${kind} by title and explore related works.`}</p>
         </div>
+        <Link className="control control-neutral" to={'/library' + media[kind].path}>My {label}</Link>
       </header>
       <form className="catalogue-toolbar" role="search" onSubmit={(event) => {
         event.preventDefault()

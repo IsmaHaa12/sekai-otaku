@@ -25,6 +25,7 @@ export interface MangaEntry extends LocalEntry {
 }
 
 export interface CharacterEntry extends LocalEntry {
+  tags?: string[]
   favorite: boolean
   tier: 'S' | 'A' | 'B' | 'C' | 'D' | null
   category: 'waifu' | 'husbando' | 'other' | null
@@ -53,6 +54,11 @@ export class SekaiDatabase extends Dexie {
   constructor(name = 'sekai-otaku') {
     super(name)
     this.version(1).stores(schemaV1)
+    this.version(2).stores({ characterEntries: 'malId, *tags' }).upgrade(async (transaction) => {
+      await transaction.table<CharacterEntry>('characterEntries').toCollection().modify((entry) => {
+        entry.tags ??= entry.category ? [entry.category] : []
+      })
+    })
   }
 }
 
