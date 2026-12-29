@@ -79,6 +79,7 @@
 }
 
 .search-input input,
+.browse-fields input,
 .format-control select {
   min-height: 44px;
   padding: .4rem .7rem;
@@ -127,6 +128,71 @@
 }
 
 .discovery-lists a:hover { background: #fff1c2; }
+
+.browse-controls, .browse-panel { display: grid; min-width: 0; gap: 1rem; }
+.browse-panel { padding: clamp(.9rem, 2vw, 1.35rem); }
+.browse-panel fieldset { min-width: 0; }
+.browse-panel legend { font-size: 1.25rem; font-weight: 830; letter-spacing: -.025em; }
+.browse-panel p, .browse-count { color: var(--color-muted); font-size: .91rem; }
+.browse-count { margin-top: -.8rem; }
+.genre-choices, .applied-filters, .filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.genre-choices { margin-top: .8rem; }
+.genre-choices button, .applied-filters button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .3rem;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 2px solid;
+  border-radius: 1.5rem;
+  background: var(--color-canvas);
+  font-size: .88rem;
+  font-weight: 680;
+  padding: .35rem .85rem;
+  cursor: pointer;
+}
+.genre-choices button:hover, .applied-filters button:hover { background: var(--color-butter); }
+.genre-choices button[aria-pressed=true] {
+  background: var(--color-lavender);
+  box-shadow: 2px 2px 0;
+}
+.applied-filters button { background: var(--color-mint); border-radius: .55rem; }
+.browse-fields {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  padding-top: 1rem;
+  border-top: 1px solid;
+}
+.browse-fields :is(input, select, label) { min-width: 0; width: 100%; }
+.filter-actions { justify-content: end; align-items: end; gap: .85rem; }
+.filter-actions label { margin-right: auto; min-width: 12rem; }
+.filter-toggle { display: none; }
+
+@media (max-width: 38rem) {
+  .filter-toggle { display: flex; width: 100%; }
+  .filter-toggle svg:last-child { margin-left: auto; }
+  .filter-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+  .browse-panel[data-open=false] { display: none; }
+  .browse-fields, .genre-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-actions label { flex-basis: 100%; }
+  .discovery-lists a { flex: 1 1 auto; justify-content: center; }
+  .discovery-heading p { display: none; }
+  .browse-fields :is(input, select) { padding-inline: .35rem; }
+  .genre-choices button { padding-inline: .4rem; height: 100%; font-size: .83rem; }
+  .filter-actions .control { flex: 1 1 auto; font-size: .9rem; }
+}
+@media (max-width: 23rem) {
+  .browse-fields { grid-template-columns: minmax(0, 1fr); }
+}
 
 .catalogue-results { display: grid; gap: 1rem; min-width: 0; }
 .catalogue-results h2,

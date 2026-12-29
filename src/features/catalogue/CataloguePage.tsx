@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { BrowseDiscovery } from './BrowseDiscovery'
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -93,11 +94,15 @@ const discovery = [
 
 export function DiscoveryPage() {
   const [params, setParams] = useSearchParams()
+  const list = params.get('list')
+  const browse = list === 'browse-anime' ? 'anime' : list === 'browse-manga' ? 'manga' : null
+  const unknown = list !== null && !browse && !discovery.some(item => item.value === list)
   const current = discovery.find(({ value }) => value === params.get('list')) ?? discovery[0]
   const page = readPage(params)
   const format = current.value === 'seasonal' ? '' : readFormat(params, current.kind)
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const result = useQuery({
+    enabled: !browse && !unknown,
     queryKey: ['catalogue', 'discovery', current.value, format, page],
     queryFn: async ({ signal }) => (await getMetadataProvider()).discover(current.value, page, signal, format),
   })
@@ -106,29 +111,37 @@ export function DiscoveryPage() {
     <div className="catalogue-page">
       <header className="discovery-heading">
         <h1 id="page-title" tabIndex={-1}>Discover</h1>
-        <p>Explore the current anime season and MyAnimeList’s top-rated and most popular titles.</p>
+        <p>Browse by genre or explore this season and MyAnimeList’s top-rated and most popular titles.</p>
       </header>
       <div className="discovery-controls">
         <nav className="discovery-lists" aria-label="Discovery lists">
+          {(['anime', 'manga'] as const).map(kind => (
+            <Link key={kind} to={'/discover?list=browse-' + kind} aria-current={browse === kind ? 'page' : undefined}>
+              Browse {kind}
+            </Link>
+          ))}
           {discovery.map(({ value, label }) => (
             <Link key={value} to={value === 'seasonal' ? '/discover' : `/discover?list=${value}`}
-              aria-current={value === current.value ? 'page' : undefined}>{label}</Link>
+              aria-current={!browse && !unknown && value === current.value ? 'page' : undefined}>{label}</Link>
           ))}
         </nav>
-        {current.value !== 'seasonal' && (
+        {!browse && !unknown && current.value !== 'seasonal' && (
           <FormatSelect kind={current.kind} value={format}
             onChange={(value) => setParams(updateParams(params, { format: value, page: '' }))} />
         )}
       </div>
-      <section className="catalogue-results" aria-labelledby="results-title">
-        <h2 id="results-title" tabIndex={-1} ref={resultsHeading}>{current.label}</h2>
-        <PageResults data={result.data} loading={result.isPending} error={result.error} retry={() => void result.refetch()}
-          page={page} onPageChange={(next) => {
-            setParams(updateParams(params, { page: next === 1 ? '' : String(next) }))
-            resultsHeading.current?.focus()
-          }}
-          emptyTitle="No titles on this page" emptyText="Try a different list or format, or check another page." />
-      </section>
+      {unknown ? <p role="alert">Unknown discovery list. Choose a list above.</p>
+        : browse ? <BrowseDiscovery key={browse} kind={browse} /> : (
+          <section className="catalogue-results" aria-labelledby="results-title">
+            <h2 id="results-title" tabIndex={-1} ref={resultsHeading}>{current.label}</h2>
+            <PageResults data={result.data} loading={result.isPending} error={result.error} retry={() => void result.refetch()}
+              page={page} onPageChange={(next) => {
+                setParams(updateParams(params, { page: next === 1 ? '' : String(next) }))
+                resultsHeading.current?.focus()
+              }}
+              emptyTitle="No titles on this page" emptyText="Try a different list or format, or check another page." />
+          </section>
+        )}
       <Attribution />
     </div>
   )
