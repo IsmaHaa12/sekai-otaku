@@ -1,16 +1,28 @@
-# SEKAI//OTAKU v0.1.0-rc.1
+# SEKAI//OTAKU v0.2.0-alpha
 
-29 December 2026 · Local candidate · Phase 5 baseline `6df8a71` verified clean before edits. This report covers the candidate committed with it.
+Unreleased. This branch builds on [Phase 7](https://github.com/IsmaHaa12/sekai-otaku/pull/1) at 54fc7d5. The repository remains private. The previous tag v0.1.0-rc.1 still identifies eb79ecb.
 
-## Decisions
+## Publication decisions
 
-| Target | Decision | Conditions |
+| Target | Status | Remaining work |
 | --- | --- | --- |
-| Personal local use | **GO** | Use a stable loopback origin and browser profile. Export regularly. External metadata and artwork depend on network access and the applicable terms. |
-| Public source repository | **GO for code only** | Technical recommendation only. Owner approval is still required. Check commit author details before sharing history, retain notices and exclude real backups, local screenshots, traces and profiles. The owner must decide whether to grant reuse rights. No project license was added. |
-| Public hosted deployment | **NO-GO** | Establish permission for third-party text, artwork and CDN use. Review host logging and privacy disclosures, verify deployed headers and routing in an authorized environment and complete manual accessibility and device checks. |
+| Local use | Ready | Use a stable browser profile and origin. Keep private JSON backups. |
+| Public source | Awaiting owner approval | Review the final diff and any new history, PR discussions and attachments before changing visibility. Keep [LICENSE](LICENSE) and [third-party notices](public/THIRD-PARTY-NOTICES.txt). |
+| Hosted application | On hold | Confirm rights to display catalogue text and artwork and use the CDN. Review host logging, privacy disclosures, routing, HTTPS and headers. Complete real-device and assistive technology checks. |
 
-No remote, publication, hosting, telemetry, credentials, new packages or database migration. The release identifier is in the commit and documents. The private npm package and lockfile are unchanged.
+The MIT grant covers project-owned code and documentation. Third-party artwork, catalogue data, trademarks and dependencies remain subject to their own terms. The npm package stays private. No dependency, database or backup format changes are required.
+
+## Alpha verification
+
+All 117 [automated tests](README.md#quality-checks) passed with the alpha package metadata. Vitest passed 61 cases. Playwright passed 14 cases each on Chromium desktop, Pixel 7 emulation, Firefox and WebKit. Catalogue responses were mocked. ESLint, strict TypeScript and the production build passed. npm audit reported zero known vulnerabilities.
+
+The privacy review covered tracked files, reachable Git history, tag and commit identities, and ignore rules. It found no embedded credentials, personal backups, profiles or screenshots. Upstream copyright contacts remain in the dependency notices. Pattern scans cannot rule out all sensitive content.
+
+---
+
+# Historical review of v0.1.0-rc.1
+
+The following measurements and findings apply to the December 2026 candidate.
 
 ## Verification
 
@@ -77,5 +89,5 @@ Tailwind scans application source only so documentation edits do not change gene
 - Tenrai requests serialize per app instance at least 550 ms apart with an eight-second timeout, two transient retries at most and a 429 cooldown. Tabs and other users sharing an IP can consume the same quota. See the [API changelog](https://api.tenrai.org/changelog) and [documentation](https://api.tenrai.org/documentation). Malformed responses are rejected. No independent streaming byte cap is applied to provider JSON.
 - Backup validation bounds file size, row counts and nested lists before expensive record checks. Imports recheck local state in one write transaction. JSON parsing and validation still consume memory on the main thread. The 50,000-row ceiling per list was boundary-tested for rejection above the limit, not load-tested at every valid combination. Oversized local collections may exceed export limits. Keep regular private copies.
 - Reviewed tracked filenames, history and common credential patterns. No matching private artifacts or embedded credentials were identified. This is a heuristic check. Generated output, profiles, screenshots, traces, backup patterns, caches and environment files are ignored. Keep arbitrary personal files outside the checkout.
-- Lockfile license review found MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0 and MPL-2.0. MPL entries belong to Lightning CSS build tooling and its platform packages. Reassess if redistributing tools or modified sources. [Third-party notices](public/THIRD-PARTY-NOTICES.txt) include package license texts, Dexie's NOTICE and Tailwind CSS. No project open-source license was added.
+- Lockfile license review found MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0 and MPL-2.0. MPL entries belong to Lightning CSS build tooling and its platform packages. Reassess if redistributing tools or modified sources. [Third-party notices](public/THIRD-PARTY-NOTICES.txt) include package license texts, Dexie's NOTICE and Tailwind CSS. The candidate predated the project MIT license.
 - [Tenrai terms](https://tenrai.org/terms) reviewed December 29, 2026, especially sections 3–6. They permit conditional project use and caching, appreciate attribution to MAL and Tenrai, and do not grant rights to third-party material. Keep the app's source links and avoid raw-data redistribution. See [Tenrai privacy](https://tenrai.org/privacy). The [MAL terms page](https://myanimelist.net/about/terms_of_use) could not be independently retrieved. Artwork, description and CDN permissions remain unresolved. This review is not legal clearance.
