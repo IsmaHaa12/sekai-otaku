@@ -96,6 +96,7 @@ export interface MetadataPage {
 
 export interface MetadataProvider {
   getGenres(kind: WorkKind, signal?: AbortSignal): Promise<Genre[]>
+  /** For genre filters, load getGenres(kind) on this provider first. */
   browse(kind: WorkKind, filters: BrowseFilters, page?: number, signal?: AbortSignal): Promise<MetadataPage>
   search(kind: MediaKind, query: string, page?: number, signal?: AbortSignal, format?: string): Promise<MetadataPage>
   getDetails(kind: MediaKind, malId: number, signal?: AbortSignal): Promise<MetadataDetails>

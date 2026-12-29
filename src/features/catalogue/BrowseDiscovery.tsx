@@ -16,8 +16,15 @@ type FilterProps = {
 }
 
 function FilterPanel({ kind, genres, applied, apply }: FilterProps) {
+  // Page navigation keeps pending edits. A different filter URL replaces them.
+  const filterKey = browseParams(kind, applied).toString()
+  const [draftBase, setDraftBase] = useState(filterKey)
   const [draft, setDraft] = useState(applied)
   const [open, setOpen] = useState(false)
+  if (draftBase !== filterKey) {
+    setDraftBase(filterKey)
+    setDraft(applied)
+  }
   const active = genres.filter(g => applied.genres.includes(g.malId)).map(g => ({
     label: g.name, remove: { ...applied, genres: applied.genres.filter(id => id !== g.malId) },
   }))
@@ -121,7 +128,6 @@ export function BrowseDiscovery({ kind }: { kind: WorkKind }) {
   )
   const { filters, page } = state
   const canonical = browseParams(kind, filters, page).toString()
-  if (params.toString() !== canonical) return <Navigate replace to={{ search: canonical }} />
   if (!catalogue.data) return catalogue.error
     ? <CatalogueError error={catalogue.error} retry={() => void catalogue.refetch()} />
     : <p role="status">Loading {kind} genres…</p>
@@ -134,7 +140,8 @@ export function BrowseDiscovery({ kind }: { kind: WorkKind }) {
 
   return (
     <>
-      <FilterPanel key={canonical} kind={kind} genres={catalogue.data} applied={filters} apply={navigate} />
+      {params.toString() !== canonical && <Navigate replace to={{ search: canonical }} />}
+      <FilterPanel kind={kind} genres={catalogue.data} applied={filters} apply={navigate} />
       <section className="catalogue-results" aria-labelledby="results-title">
         <h2 id="results-title" ref={heading} tabIndex={-1}>Browse {kind}</h2>
         <p className="browse-count" aria-live="polite">{browseSorts[filters.sort]}{result.data?.providerTotal != null &&

@@ -211,6 +211,8 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fetch): MetadataProvider {
+  // Only the latest validated catalogue for this medium can authorize a genre.
+  const genreIds: Record<WorkKind, Set<number>> = { anime: new Set(), manga: new Set() }
   let queue = Promise.resolve()
   let nextStart = 0
   let cooldownUntil = 0
@@ -312,12 +314,16 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
       // Ecchi is outside the standard chip catalogue, but remains allowed by standard SFW.
       const standard = data.filter(g => !adultGenre(g) && g.mal_id !== 9 && !/^ecchi$/i.test(g.name))
       if (!standard.length) throw new MetadataError('No standard genres returned.', 'invalid-response')
+      genreIds[kind] = new Set(standard.map(g => g.mal_id))
       return standard.map(({ mal_id, name }) => ({ malId: mal_id, name }))
     },
 
     async browse(kind, filters, page = 1, signal) {
       signal?.throwIfAborted()
       if (!validFilters(kind, filters)) throw new RangeError('Invalid discovery filters.')
+      if (filters.genres.some(id => !genreIds[kind].has(id))) {
+        throw new RangeError('Select genres from the loaded ' + kind + ' catalogue.')
+      }
       const url = new URL(endpoints[kind], baseUrl)
       const params = url.searchParams
       params.set('strict_params', 'true')
