@@ -159,6 +159,10 @@
   cursor: pointer;
 }
 .genre-choices button:hover, .applied-filters button:hover { background: var(--color-butter); }
+.genre-choices button { position: relative; padding-inline: 1.4rem; }
+.genre-choices button svg { position: absolute; left: .35rem; }
+.genre-choices button[aria-pressed=false] svg { visibility: hidden; }
+.browse-fields input::placeholder { color: var(--color-muted); }
 .genre-choices button[aria-pressed=true] {
   background: var(--color-lavender);
   box-shadow: 2px 2px 0;
@@ -187,7 +191,8 @@
   .discovery-lists a { flex: 1 1 auto; justify-content: center; }
   .discovery-heading p { display: none; }
   .browse-fields :is(input, select) { padding-inline: .35rem; }
-  .genre-choices button { padding-inline: .4rem; height: 100%; font-size: .83rem; }
+  .genre-choices button { padding-inline: 1.1rem; height: 100%; font-size: .83rem; }
+  .genre-choices button svg { left: .15rem; }
   .filter-actions .control { flex: 1 1 auto; font-size: .9rem; }
 }
 @media (max-width: 23rem) {

@@ -167,10 +167,14 @@ function relatedWorks(entry: TenraiEntry): RelatedWork[] {
   return distinct(works, ({ kind, malId, context }) => `${kind}:${malId}:${context}`)
 }
 
+function adultGenre({ mal_id, name }: z.infer<typeof nameAndId>) {
+  return mal_id === 12 || mal_id === 49 || /^(hentai|erotica)$/i.test(name)
+}
+
 function isSuitableForCatalogue(entry: TenraiEntry) {
   if (entry.kind === 'character') return true
   if (entry.kind === 'anime' && /^(R\+|Rx)(\s|$)/i.test(entry.rating ?? '')) return false
-  return !entry.explicit_genres?.some(({ name }) => /^(hentai|erotica)$/i.test(name))
+  return !entry.genres?.some(adultGenre) && !entry.explicit_genres?.some(adultGenre)
 }
 
 function parseRetryAfter(value: string | null, now: number) {
@@ -305,7 +309,10 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
       if (new Set(data.map(item => item.mal_id)).size !== data.length) {
         throw new MetadataError('Duplicate genre IDs.', 'invalid-response')
       }
-      return data.map(({ mal_id, name }) => ({ malId: mal_id, name }))
+      // Ecchi is outside the standard chip catalogue, but remains allowed by standard SFW.
+      const standard = data.filter(g => !adultGenre(g) && g.mal_id !== 9 && !/^ecchi$/i.test(g.name))
+      if (!standard.length) throw new MetadataError('No standard genres returned.', 'invalid-response')
+      return standard.map(({ mal_id, name }) => ({ malId: mal_id, name }))
     },
 
     async browse(kind, filters, page = 1, signal) {

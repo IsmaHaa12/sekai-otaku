@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
@@ -43,7 +43,7 @@ function FilterPanel({ kind, genres, applied, apply }: FilterProps) {
       </button>
       <form className="browse-panel panel" aria-label="Discovery filters" id="browse-filters" data-open={open}
         onSubmit={event => { event.preventDefault(); submit(draft) }}>
-        <fieldset>
+        <fieldset aria-describedby="genre-help">
           <legend>Genres</legend>
           <p id="genre-help">Results must match all selected genres.</p>
           <div className="genre-choices">
@@ -52,7 +52,7 @@ function FilterPanel({ kind, genres, applied, apply }: FilterProps) {
               return <button key={malId} type="button" aria-pressed={selected}
                 onClick={() => setDraft({ ...draft, genres: selected
                   ? draft.genres.filter(id => id !== malId) : [...draft.genres, malId] })}>
-                {selected && <Check size={15} aria-hidden="true" />}{name}
+                <Check size={15} aria-hidden="true" />{name}
               </button>
             })}
           </div>
@@ -111,7 +111,7 @@ export function BrowseDiscovery({ kind }: { kind: WorkKind }) {
   const result = useQuery({
     queryKey: ['catalogue', 'browse', kind, state],
     enabled: !!state && !!catalogue.data && !invalidGenre,
-    queryFn: async ({ signal }) => (await getMetadataProvider()).browse(kind, state!.filters, state!.page, signal),
+    queryFn: state ? async ({ signal }) => (await getMetadataProvider()).browse(kind, state.filters, state.page, signal) : skipToken,
   })
   if (!state || invalidGenre) return (
     <Notice title="Invalid discovery link">
@@ -129,7 +129,7 @@ export function BrowseDiscovery({ kind }: { kind: WorkKind }) {
   function navigate(next: BrowseFilters, nextPage = 1) {
     const search = browseParams(kind, next, nextPage)
     if (search.toString() !== canonical) setParams(search)
-    heading.current?.focus()
+    requestAnimationFrame(() => heading.current?.focus())
   }
 
   return (
@@ -137,9 +137,9 @@ export function BrowseDiscovery({ kind }: { kind: WorkKind }) {
       <FilterPanel key={canonical} kind={kind} genres={catalogue.data} applied={filters} apply={navigate} />
       <section className="catalogue-results" aria-labelledby="results-title">
         <h2 id="results-title" ref={heading} tabIndex={-1}>Browse {kind}</h2>
-        <p className="browse-count">{browseSorts[filters.sort]}{result.data?.providerTotal != null &&
+        <p className="browse-count" aria-live="polite">{browseSorts[filters.sort]}{result.data?.providerTotal != null &&
           ' · ' + result.data.providerTotal.toLocaleString() + ' matches on Tenrai'}</p>
-        <PageResults data={result.data} loading={result.isPending} error={result.error}
+        <PageResults preserveOrder data={result.data} loading={result.isPending} error={result.error}
           retry={() => void result.refetch()} page={page} onPageChange={next => navigate(filters, next)}
           emptyTitle="No matches on this page" emptyText="Try fewer genres or reset your filters." />
       </section>
