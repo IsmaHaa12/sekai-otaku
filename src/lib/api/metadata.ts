@@ -16,9 +16,29 @@ interface MetadataBase {
   format?: string | null
 }
 
-interface Genre {
+export interface Genre {
   malId: number
   name: string
+}
+
+// Catalogue statuses describe releases, independently of personal collection progress.
+export const releaseStatuses = {
+  anime: [['airing', 'Airing'], ['complete', 'Completed'], ['upcoming', 'Upcoming']],
+  manga: [['publishing', 'Publishing'], ['complete', 'Completed'], ['hiatus', 'On hiatus'], ['discontinued', 'Discontinued']],
+} as const
+
+export const browseSorts = {
+  popular: 'Most popular', score: 'Highest score', latest: 'Latest start date',
+} as const
+export const minimumScores = [6, 7, 7.5, 8, 8.5, 9]
+
+export interface BrowseFilters {
+  genres: number[]
+  format: string
+  status: string
+  year?: number
+  minScore?: number
+  sort: keyof typeof browseSorts
 }
 
 export type MetadataSummary = MetadataBase & (
