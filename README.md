@@ -1,6 +1,6 @@
 # SEKAI//OTAKU
 
-Unreleased `v0.2.0-alpha` | [MIT License](LICENSE) | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
+Source tag `v0.2.0-alpha` | [MIT License](LICENSE) | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
 
 A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
 
@@ -39,7 +39,15 @@ npm.cmd run build
 npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open [local preview](http://127.0.0.1:4173). Stop preview before starting browser tests. For a static host, only the contents of `dist/` belong at the site root. Netlify-style `_redirects` and `_headers` in `public/` supply the SPA fallback and response policies. Other hosts need equivalent configuration. Verify HTTPS, deep links, real asset responses and headers at the target before considering release. No hosting or publication has been authorized.
+Open [local preview](http://127.0.0.1:4173). Stop preview before starting browser tests.
+
+## Personal use on Netlify
+
+**Hosting is on hold.** Review the [permissions and privacy checks](RELEASE-READINESS.md#personal-hosting-on-netlify) before authorizing a deployment. A reachable URL can be opened by anyone. The robots directives discourage indexing and provide no access control.
+
+The repository-root [netlify.toml](netlify.toml) selects Node 22.24.0 and npm 11.7.0, runs `npm run build` and publishes only `dist/`. Its last-resort rewrite serves the app for deep links while existing files take precedence. Vite copies [the response headers](public/_headers) to the publish directory. A manual upload of `dist/` alone omits the repository routing configuration.
+
+Choose one stable HTTPS origin. Before moving, export a private JSON backup in Settings on the original device and origin. Import it on the new origin, review the preview, merge and check your shelves after reloading. Each browser profile, device and preview hostname has separate storage. Never put a backup in the repository or publish directory.
 
 ## Quality checks
 

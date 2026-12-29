@@ -1,16 +1,30 @@
 # SEKAI//OTAKU v0.2.0-alpha
 
-Unreleased. This branch builds on [Phase 7](https://github.com/IsmaHaa12/sekai-otaku/pull/1) at 54fc7d5. The repository remains private. The previous tag v0.1.0-rc.1 still identifies eb79ecb.
+The public source tag v0.2.0-alpha identifies 7b69748. The Netlify configuration is a subsequent preparation change. No hosted deployment has been authorized.
 
 ## Publication decisions
 
 | Target | Status | Remaining work |
 | --- | --- | --- |
 | Local use | Ready | Use a stable browser profile and origin. Keep private JSON backups. |
-| Public source | Awaiting owner approval | Review the final diff and any new history, PR discussions and attachments before changing visibility. Keep [LICENSE](LICENSE) and [third-party notices](public/THIRD-PARTY-NOTICES.txt). |
+| Public source | Published | Keep [LICENSE](LICENSE) and [third-party notices](public/THIRD-PARTY-NOTICES.txt). |
 | Hosted application | On hold | Confirm rights to display catalogue text and artwork and use the CDN. Review host logging, privacy disclosures, routing, HTTPS and headers. Complete real-device and assistive technology checks. |
 
 The MIT grant covers project-owned code and documentation. Third-party artwork, catalogue data, trademarks and dependencies remain subject to their own terms. The npm package stays private. No dependency, database or backup format changes are required.
+
+## Personal hosting on Netlify
+
+**Hold deployment pending permission checks and owner approval.** The [Tenrai terms](https://tenrai.org/terms) (sections 3–6) allow conditional API use and caching. They reserve third-party rights and restrict redistribution. The [MyAnimeList terms](https://myanimelist.net/about/terms_of_use) limit personal use and restrict copying and distribution of service content. The review did not establish permission to show descriptions, posters or portraits to visitors of a hosted app or to embed CDN images there. Confirm those rights with the relevant providers and rights holders first. Keep source links and attribution. The app requests remote material at runtime and does not bundle a catalogue or proxy images.
+
+The site has no sign-in. Anyone with access to the URL can load the app. Search engines may ignore noindex. IndexedDB records stay in each profile and origin. Anyone sharing that browser profile can access them. The host can receive IP addresses and requested URLs, including query strings on direct visits and reloads. Tenrai sees catalogue queries and the image CDN sees requested images. Review host log retention and keep analytics and script injection disabled. Never upload plaintext backups as site assets.
+
+The Netlify preparation build passed lint, strict TypeScript, 61 unit tests and 60 browser cases (15 per project). The new cases checked deep links, JavaScript responses, robots directives, security headers and a mocked CDN image. A separate live Tenrai genre request returned HTTP 200 with wildcard CORS. The dependency audit reported zero known vulnerabilities.
+
+Local preview checks exercise the built app and mirror [response headers](public/_headers). They cannot verify Netlify edge behavior. After separate approval, verify the following on the chosen HTTPS hostname before importing real data.
+
+1. Open and reload `/library/anime` and `/discover?list=browse-anime`. Check for a 200 HTML response and preserved URL. Verify hashed scripts and styles return their correct MIME types.
+2. Inspect the document response for CSP, no-referrer and X-Robots-Tag. Check that Tenrai queries and MyAnimeList images work without CSP errors. Confirm the host adds no unexpected scripts or tracking requests.
+3. On a phone, test navigation and keyboard focus, save a synthetic entry, reload, export JSON and restore it in a separate profile. Verify the backup stays local and the original profile remains unchanged.
 
 ## Alpha verification
 
