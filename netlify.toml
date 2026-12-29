@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22.24.0"
+  NPM_VERSION = "11.7.0"
+
+# Vite copies public/_headers into dist. Keep real assets ahead of the SPA.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = false

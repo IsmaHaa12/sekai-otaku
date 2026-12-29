@@ -1,5 +1,38 @@
 import { expect, test } from '@playwright/test'
 
+test('deep links keep privacy headers and CSP allows only the intended external origins', async ({ page }) => {
+  const response = await page.goto('/library/anime')
+  expect(response?.status()).toBe(200)
+  const headers = response?.headers()
+  expect(headers?.['x-robots-tag']).toBe('noindex, nofollow')
+  expect(headers?.['referrer-policy']).toBe('no-referrer')
+  expect(headers?.['x-content-type-options']).toBe('nosniff')
+  expect(headers?.['x-frame-options']).toBe('DENY')
+  const directives = headers?.['content-security-policy']?.split(';').map(value => value.trim())
+  expect(directives).toEqual(expect.arrayContaining([
+    "default-src 'self'", "script-src 'self'", "style-src 'self'",
+    "img-src 'self' https://cdn.myanimelist.net", "connect-src 'self' https://api.tenrai.org",
+    "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+  ]))
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+  const script = await page.locator('script[type="module"][src]').getAttribute('src')
+  expect(script).toMatch(/^\/assets\//)
+  const asset = await page.request.get(script!)
+  expect(asset.status()).toBe(200)
+  expect(asset.headers()['content-type']).toContain('javascript')
+
+  await page.route('https://cdn.myanimelist.net/images/test.svg', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+  }))
+  expect(await page.evaluate(async () => {
+    const image = new Image()
+    image.src = 'https://cdn.myanimelist.net/images/test.svg'
+    await image.decode()
+    return image.naturalWidth
+  })).toBe(1)
+})
+
 test('large shelves remain keyboard accessible and only catalogue queries leave the app', async ({ page }) => {
   const requests: string[] = []
   await page.route(/^https:/, async route => {
