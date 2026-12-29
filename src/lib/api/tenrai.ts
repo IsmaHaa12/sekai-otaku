@@ -38,7 +38,7 @@ const mediaSchema = baseSchema.extend({
   score: z.number().min(0).max(10).nullish(),
   relations: z.array(relationSchema).nullish(),
 })
-const animeSchema = mediaSchema.extend({ episodes: countSchema, rating: optionalText })
+const animeSchema = mediaSchema.extend({ episodes: countSchema, rating: optionalText, duration: optionalText })
   .transform((entry) => ({ ...entry, kind: 'anime' as const }))
 const mangaSchema = mediaSchema.extend({ chapters: countSchema, volumes: countSchema })
   .transform((entry) => ({ ...entry, kind: 'manga' as const }))
@@ -107,7 +107,10 @@ function normalize(entry: TenraiEntry): MetadataSummary {
   const genres = (entry.genres ?? []).map((genre) => ({ malId: genre.mal_id, name: genre.name }))
   const format = entry.type ? { format: entry.type } : {}
   if (entry.kind === 'anime') {
+    const match = /^(?:(\d+) hr )?(\d+) min per ep$/i.exec(entry.duration ?? '')
+    const minutes = match ? Number(match[1] ?? 0) * 60 + Number(match[2]) : 0
     return {
+      ...(minutes > 0 && minutes <= 1440 ? { episodeMinutes: minutes } : {}),
       ...shared, ...format, kind: 'anime', title: entry.title_english || entry.title, totalEpisodes: entry.episodes ?? null, genres,
       sourceUrl: `https://myanimelist.net/anime/${entry.mal_id}`,
     }
@@ -310,12 +313,14 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
       url.searchParams.set('sfw', 'true')
       const { data } = parse(z.object({ data: schemas[kind] }), await request(url, signal))
       if (data.mal_id !== malId) throw new MetadataError('The metadata response returned a different MAL ID.', 'invalid-response')
+      const works = relatedWorks(data)
       return {
         ...normalize(data),
+        ...(data.kind === 'character' && (data.anime || data.manga) ? { appearances: works } : {}),
         description: (data.kind === 'character' ? data.about : data.synopsis) || null,
         status: data.kind === 'character' ? null : data.status || null,
         communityScore: data.kind === 'character' ? null : data.score || null,
-        relatedWorks: relatedWorks(data),
+        relatedWorks: works,
         voiceActors: data.kind === 'character' ? voiceActors(data.voices) : [],
       }
     },

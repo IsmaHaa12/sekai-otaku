@@ -1,4 +1,5 @@
 import { SaveControl } from '../collection/Controls'
+import { usePreferences } from '../../lib/db/preferences'
 import { ArrowLeft, ArrowRight, BookOpen, Clapperboard, ImageOff, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -92,9 +93,11 @@ function formatCount(count: number | null, unit: string) {
 
 export function PosterGrid({ items }: { items: MetadataSummary[] }) {
   const { pathname, search } = useLocation()
+  const { catalogue } = usePreferences()
+  const ordered = catalogue === 'name' ? [...items].sort((a, b) => a.title.localeCompare(b.title)) : items
   return (
     <ul className="poster-grid" aria-label="Catalogue entries">
-      {items.map((item) => {
+      {ordered.map((item) => {
         const count = item.kind === 'anime' ? formatCount(item.totalEpisodes, 'episode')
           : item.kind === 'manga' ? formatCount(item.totalChapters, 'chapter') : null
         const caption = [item.format, count].filter(Boolean).join(' · ')

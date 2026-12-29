@@ -1,6 +1,6 @@
 # SEKAI//OTAKU
 
-A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Statistics and backups are scheduled for later phases.
+A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
 
 ## Local setup
 
@@ -39,7 +39,8 @@ npm.cmd audit
 - `src/lib/api` defines the application’s metadata types and the shared Tenrai adapter. The adapter validates consumed fields before normalization, retains MAL IDs, and limits concurrency to one in-flight request with at least 550 ms between request starts per app instance. Search pauses for 400 ms after editing and cancels obsolete queries. TanStack Query caches and deduplicates requests by search, list, or record identity. It delegates retry decisions to the adapter, which allows up to two retries for transient failures and honors Tenrai’s shared-IP rate-limit cooldown.
 - `src/lib/db` keeps personal anime, manga, character, and settings records in versioned Dexie tables. The metadata snapshot table uses `[kind+malId]` as its key, so metadata updates cannot overwrite progress, scores, favorites, tiers, or notes. Keep prior schema declarations when adding an upgrade. The migration tests cover an additive upgrade and rollback after an upgrade failure.
 - The production build limits browser requests with a Content Security Policy. A static host will need a route fallback to `index.html` and an HTTP policy header for frame restrictions before publication.
-- Local storage belongs to a browser profile and origin. Clearing site data or switching origins can make an existing collection inaccessible. JSON export and import are scheduled for a later phase.
+- Local storage belongs to a browser profile and origin. Clearing site data or switching origins can make an existing collection inaccessible. Browsers can also evict data under storage pressure. Export regularly in Settings and keep the plaintext JSON private. Version 1 includes personal records, saved metadata (including image URLs only) and supported preferences. Files are limited to 10 MiB and 50,000 rows per list.
+- Preview a file before importing. Invalid records and duplicate keys block the entire file. Merge adds missing records and preserves local entries by media kind and MAL ID, along with local preference values. Confirmed replacement overwrites all collections and supported preferences. If data changes after preview, select the file again. The restore transaction rolls back on failure. Progress may exceed corrected metadata totals and is preserved.
 
 ## Catalogue source and privacy
 

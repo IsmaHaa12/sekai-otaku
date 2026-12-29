@@ -66,15 +66,17 @@ export async function saveMetadata(item: MetadataSummary, refreshOnly = false) {
     const common = { malId, title, imageUrl: imageUrl ?? old?.imageUrl ?? null, sourceUrl, format: format ?? old?.format }
     if (kind === 'anime') {
       const previous = old?.kind === kind ? old : undefined
-      await db.metadataSnapshots.put({ ...common, kind, genres: item.genres,
+      await db.metadataSnapshots.put({ ...common, kind, genres: item.genres.length ? item.genres : previous?.genres ?? [],
+        episodeMinutes: item.episodeMinutes ?? previous?.episodeMinutes,
         totalEpisodes: item.totalEpisodes ?? previous?.totalEpisodes ?? null })
     } else if (kind === 'manga') {
       const previous = old?.kind === kind ? old : undefined
-      await db.metadataSnapshots.put({ ...common, kind, genres: item.genres,
+      await db.metadataSnapshots.put({ ...common, kind, genres: item.genres.length ? item.genres : previous?.genres ?? [],
         totalVolumes: item.totalVolumes ?? previous?.totalVolumes ?? null,
         totalChapters: item.totalChapters ?? previous?.totalChapters ?? null })
     } else {
-      await db.metadataSnapshots.put({ ...common, kind })
+      await db.metadataSnapshots.put({ ...common, kind,
+        appearances: item.appearances ?? (old?.kind === kind ? old.appearances : undefined) })
     }
     if (existing) {
       if (!refreshOnly && 'favorite' in existing && !existing.favorite) {
@@ -128,7 +130,10 @@ export async function changeEntry(kind: MediaKind, malId: number, change: Change
       }
     }
     const next = { ...current, updatedAt: new Date().toISOString() }
-    if (edits.notes !== undefined) next.notes = edits.notes
+    if (edits.notes !== undefined) {
+      if (edits.notes.length > 100_000) throw new CollectionError('Notes must fit within 100,000 characters.')
+      next.notes = edits.notes
+    }
     if ('favorite' in next) {
       if (edits.tier !== undefined) {
         if (edits.tier !== null && !tiers.includes(edits.tier)) throw new CollectionError('Invalid tier.')
@@ -141,6 +146,9 @@ export async function changeEntry(kind: MediaKind, malId: number, change: Change
           if (tag) tags.set(tag.toLowerCase(), tag)
         }
         next.tags = [...tags.values()]
+        if (next.tags.length > 100 || next.tags.some((tag) => tag.length > 120)) {
+          throw new CollectionError('Use up to 100 tags of 120 characters each.')
+        }
         next.category = tags.has('waifu') ? 'waifu' : tags.has('husbando') ? 'husbando' : null
       }
     } else {

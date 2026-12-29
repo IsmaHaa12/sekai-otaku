@@ -27,6 +27,15 @@ describe('Tenrai metadata provider', () => {
     vi.useRealTimers()
   })
 
+  it('only records explicit per-episode times within the supported range', async () => {
+    const data = ['24 min per ep', '1 hr 20 min per ep', '90 min', 'Unknown', '0 min per ep', '2000 min per ep']
+      .map((duration, index) => ({ ...anime, mal_id: index + 1, duration }))
+    const provider = createTenraiProvider(async () => json({ data, pagination: { has_next_page: false } }))
+    const result = await provider.search('anime', 'time', 1)
+    expect(result.items.map((item) => item.kind === 'anime' && item.episodeMinutes))
+      .toEqual([24, 80, undefined, undefined, undefined, undefined])
+  })
+
   it('normalizes paginated anime and keeps an unknown total nullable', async () => {
     const fetchRequest = vi.fn<typeof fetch>().mockResolvedValue(json({
       data: [anime],

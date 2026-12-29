@@ -1,3 +1,5 @@
+import { SettingsPage } from '../features/Settings'
+import { StatisticsPage } from '../features/StatisticsPage'
 import {
   ArrowLeft, BarChart3, BookOpen, Clapperboard, Compass, House,
   Menu, Settings, Sparkles, Users, X,
@@ -20,7 +22,6 @@ const pages = [
   { path: '/settings', label: 'Settings', icon: Settings, tone: 'mint', description: 'Manage display preferences and collection backups.' },
 ] as const
 
-type Page = (typeof pages)[number]
 
 function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -68,19 +69,6 @@ function Navigation() {
   )
 }
 
-function SectionPage({ page }: { page: Page }) {
-  const Icon = page.icon
-  return (
-    <Panel className="section-page" aria-labelledby="page-title">
-      <span className={`icon-tile tone-${page.tone}`}><Icon size={24} aria-hidden="true" /></span>
-      <h1 id="page-title" tabIndex={-1}>{page.label}</h1>
-      <p>{page.description}</p>
-      <p className="section-status">This section is in development.</p>
-      <ActionLink to="/"><ArrowLeft size={18} aria-hidden="true" /> Dashboard</ActionLink>
-    </Panel>
-  )
-}
-
 function MissingPage() {
   return (
     <Panel className="section-page" aria-labelledby="page-title">
@@ -123,9 +111,8 @@ export function App() {
           <Route path="/anime/:malId" element={<DetailPage kind="anime" />} />
           <Route path="/manga/:malId" element={<DetailPage kind="manga" />} />
           <Route path="/characters/:malId" element={<DetailPage kind="character" />} />
-          {pages.slice(-2).map((page) => (
-            <Route key={page.path} path={page.path} element={<SectionPage page={page} />} />
-          ))}
+          <Route path="/statistics" element={<StatisticsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<MissingPage />} />
         </Routes>
       </main>

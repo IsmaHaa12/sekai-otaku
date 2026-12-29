@@ -1,0 +1,51 @@
+.personal-page { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.content:has(.personal-page) { padding-top: 2.2rem; }
+.personal-page h1 { font-size: clamp(2.4rem, 4vw, 3.5rem); letter-spacing: -.06em; font-weight: 900; line-height: 1.04; }
+.personal-hero h1, .picker, .insight { overflow-wrap: anywhere; }
+.insight { padding: clamp(1rem, 2.5vw, 1.65rem); min-width: 0; }
+.insight h2, .picker h2 { display: flex; align-items: center; gap: .7rem; font-size: clamp(1.35rem, 2.35vw, 1.85rem); font-weight: 850; letter-spacing: -.04em; line-height: 1.15; }
+.insight h3 { font-size: 1.05rem; font-weight: 800; }
+.insight p, .backup-actions span, .personal-page > p { color: var(--color-muted); font-size: .93rem; }
+.insight p:not(:empty), .insight form, .backup-actions, .dashboard-options, .picker p:not(:empty) { margin-top: .9rem; }
+.insight [role=alert] { color: #912536; font-weight: 700; margin-top: .7rem; }
+.backup-actions, .dashboard-options, .stat-line { display: flex; gap: .65rem 1rem; align-items: center; flex-wrap: wrap; min-width: 0; }
+.dashboard-options legend { font-weight: 780; }
+.insight input:is([type=checkbox],[type=radio]) { accent-color: var(--color-focus); width: 1.1rem; height: 1.1rem; flex: none; }
+.dashboard-options label, .import-preview label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.backup-actions label:focus-within { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.backup-actions label { position: relative; }
+.backup-actions label input { position: absolute; }
+.import-preview { min-width: 0; background: var(--color-canvas); padding: 1rem; border: 2px solid; border-radius: .8rem; margin-top: 1.4rem; }
+.import-preview table { width: 100%; margin-top: .75rem; font-size: .9rem; }
+.import-preview th, .import-preview td { text-align: right; padding: .35rem; border-bottom: 1px solid; }
+.import-preview thead { background: var(--color-lavender); }
+.import-preview th:first-child { text-align: left; text-transform: capitalize; }
+.import-preview button { margin: .75rem .75rem 0 0; }
+.confirm-replace { background: var(--color-pink); padding: .6rem; }
+.stat-line:not(:empty) { margin-top: 1rem; font-size: .94rem; }
+.stat-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.3rem; margin-top: 1rem; }
+.bars { max-height: 20rem; overflow: auto; padding-right: .4rem; }
+.bar-row { display: grid; grid-template-columns: 1fr auto; gap: .22rem .6rem; margin-top: .5rem; font-size: .89rem; }
+.bar-row progress { grid-column: 1/-1; appearance: none; width: 100%; height: .66rem; border: 1.5px solid; border-radius: .18rem; overflow: hidden; background: var(--color-canvas); }
+.stats-anime { --fill: var(--color-lavender); }
+.stats-manga { --fill: var(--color-mint); }
+.stats-character { --fill: var(--color-pink); }
+.bar-row progress::-webkit-progress-bar { background: var(--color-canvas); }
+.bar-row progress::-webkit-progress-value { background: var(--fill); border-right: 1px solid; }
+.bar-row progress::-moz-progress-bar { background: var(--fill); }
+.picker { border-top: 2px solid; padding-top: 1.1rem; }
+.picker a { text-decoration: underline; font-weight: 750; }
+.library[data-density=compact] .library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .7rem; }
+.library[data-density=compact] .library-card { display: grid; grid-template-columns: 5rem minmax(0,1fr); padding: .5rem; }
+.library[data-density=compact] .library-cover .poster { border-radius: .4rem; border: 1px solid; }
+.library[data-density=compact] .library-cover h3 { padding: .4rem 0; font-size: .85rem; }
+.library[data-density=compact] .library-body { padding-block: 0; gap: .25rem; }
+@media (max-width: 38rem) {
+  .personal-page .library-filters label { flex-basis: 100%; }
+  .import-preview { padding: .6rem; }
+  .import-preview table { font-size: .8rem; }
+  .import-preview th, .import-preview td { padding: .22rem; }
+  .dashboard-options { display: grid; gap: 0; }
+  .backup-actions .control { flex: 1 1 auto; }
+  .personal-page .control { font-size: .88rem; }
+}

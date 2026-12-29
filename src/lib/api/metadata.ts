@@ -22,9 +22,9 @@ interface Genre {
 }
 
 export type MetadataSummary = MetadataBase & (
-  | { kind: 'anime'; totalEpisodes: number | null; genres: Genre[] }
+  | { kind: 'anime'; totalEpisodes: number | null; genres: Genre[]; episodeMinutes?: number }
   | { kind: 'manga'; totalChapters: number | null; totalVolumes: number | null; genres: Genre[] }
-  | { kind: 'character' }
+  | { kind: 'character'; appearances?: RelatedWork[] }
 )
 
 export interface RelatedWork {

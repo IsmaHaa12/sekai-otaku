@@ -8,6 +8,8 @@ import { readCollection, statuses, tagsOf, tiers } from '../../lib/db/collection
 import type { Saved } from '../../lib/db/collection'
 import { detailPath, media, Notice, Poster } from '../catalogue/shared'
 import { Editor, libraryPath, Steps } from './Controls'
+import { usePreferences } from '../../lib/db/preferences'
+import { pick } from '../statistics'
 
 function useCollection(kind: MediaKind) {
   return useLiveQuery(() => readCollection(kind).catch(() => null), [kind])
@@ -74,7 +76,9 @@ export function Library({ kind }: { kind: MediaKind }) {
   const [filter, setFilter] = useState('')
   const [tag, setTag] = useState('')
   const [added, setAdded] = useState('')
-  const [sort, setSort] = useState(kind === 'character' ? 'tier' : 'updated')
+  const { collection, density } = usePreferences()
+  const [chosen, setSort] = useState('')
+  const sort = chosen || (collection === 'default' ? kind === 'character' ? 'tier' : 'updated' : collection)
   const { label, path } = media[kind]
   const character = kind === 'character'
   const choices = character ? [...tiers, 'Unranked'] : Object.values(statuses[kind])
@@ -101,7 +105,7 @@ export function Library({ kind }: { kind: MediaKind }) {
   })
 
   return (
-    <div className="library">
+    <div className="library" data-density={density}>
       <header className="library-heading">
         <h1 id="page-title" tabIndex={-1}>My {label}</h1>
         <ActionLink to={path}>Find {label.toLowerCase()} <ArrowRight size={16} /></ActionLink>
@@ -149,12 +153,15 @@ const sections = [
 ] as const
 
 export function Dashboard() {
+  const preferences = usePreferences()
+  const [choice, setChoice] = useState<{ kind: MediaKind; id?: number }>()
   const collections = { anime: useCollection('anime'), manga: useCollection('manga'), character: useCollection('character') }
+  const selected = choice && collections[choice.kind]?.find(({ entry }) => entry.malId === choice.id)
   const available = Object.values(collections)
   return (
     <div className="dashboard">
       <header className="personal-hero panel">
-        <h1 id="page-title" tabIndex={-1}>Your anime universe, your rules.</h1>
+        <h1 id="page-title" tabIndex={-1}>{preferences.displayName ? `Welcome, ${preferences.displayName}` : 'Your anime universe, your rules.'}</h1>
         <div className="library-counts">
           {sections.map(({ kind }) => {
             const { icon: Icon, label, tone } = media[kind]
@@ -166,7 +173,7 @@ export function Dashboard() {
       </header>
       {sections.map(({ kind, title, empty }) => {
         const rows = collections[kind]
-        if (!rows) return null
+        if (!rows || !preferences[kind]) return null
         const active = rows.filter(({ entry }) => 'favorite' in entry ? entry.favorite
           : entry.status === 'watching' || entry.status === 'reading')
         return (
@@ -183,6 +190,17 @@ export function Dashboard() {
           </section>
         )
       })}
+      {preferences.picker && <section className="picker">
+        <h2>Random picker</h2>
+        <div className="backup-actions">
+          {sections.map(({ kind }) => <Button key={kind} className="control-neutral" disabled={!collections[kind]}
+            onClick={() => setChoice({ kind, id: pick(collections[kind] ?? [])?.entry.malId })}>
+            {kind === 'anime' ? 'Plan to Watch' : kind === 'manga' ? 'Plan to Read' : 'Favorite character'}
+          </Button>)}
+        </div>
+        <p aria-live="polite">{choice && (selected ? <Link to={detailPath(choice.kind, selected.entry.malId)}>{selected.title}</Link>
+          : 'No eligible entries in this list. Try another list.')}</p>
+      </section>}
       <p className="storage-status" role="status"><Database size={18} aria-hidden="true" />
         {available.includes(null) ? 'Local storage is unavailable in this browser.'
           : available.includes(undefined) ? 'Checking local storage…' : 'Local storage is ready in this browser.'}
