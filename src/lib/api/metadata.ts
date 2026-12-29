@@ -1,10 +1,19 @@
 export type MediaKind = 'anime' | 'manga' | 'character'
+export type WorkKind = Exclude<MediaKind, 'character'>
+export type DiscoveryList = 'seasonal' | 'top-anime' | 'popular-anime' | 'top-manga' | 'popular-manga'
+
+export const workFormats = {
+  anime: [['tv', 'TV'], ['movie', 'Movie'], ['ova', 'OVA'], ['ona', 'ONA'], ['special', 'Special']],
+  manga: [['manga', 'Manga'], ['novel', 'Novel'], ['lightnovel', 'Light novel'], ['oneshot', 'One-shot'], ['manhwa', 'Manhwa'], ['manhua', 'Manhua']],
+  character: [],
+} as const
 
 interface MetadataBase {
   malId: number
   title: string
   imageUrl: string | null
   sourceUrl: string
+  format?: string | null
 }
 
 interface Genre {
@@ -18,7 +27,35 @@ export type MetadataSummary = MetadataBase & (
   | { kind: 'character' }
 )
 
-export type MetadataDetails = MetadataSummary & { description: string | null }
+export interface RelatedWork {
+  kind: WorkKind
+  malId: number
+  title: string
+  context: string | null
+}
+
+export interface VoiceActor {
+  malId: number
+  name: string
+  language: string | null
+  sourceUrl: string
+}
+
+export interface CastMember {
+  malId: number
+  name: string
+  imageUrl: string | null
+  role: string | null
+  voiceActors: VoiceActor[]
+}
+
+export type MetadataDetails = MetadataSummary & {
+  description: string | null
+  status: string | null
+  communityScore: number | null
+  relatedWorks: RelatedWork[]
+  voiceActors: VoiceActor[]
+}
 
 export interface MetadataPage {
   items: MetadataSummary[]
@@ -27,8 +64,10 @@ export interface MetadataPage {
 }
 
 export interface MetadataProvider {
-  search(kind: MediaKind, query: string, page?: number, signal?: AbortSignal): Promise<MetadataPage>
+  search(kind: MediaKind, query: string, page?: number, signal?: AbortSignal, format?: string): Promise<MetadataPage>
   getDetails(kind: MediaKind, malId: number, signal?: AbortSignal): Promise<MetadataDetails>
+  discover(list: DiscoveryList, page?: number, signal?: AbortSignal, format?: string): Promise<MetadataPage>
+  getCast(kind: WorkKind, malId: number, signal?: AbortSignal): Promise<CastMember[]>
 }
 
 type MetadataErrorCode = 'rate-limit' | 'http' | 'network' | 'timeout' | 'invalid-response'

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import 'fake-indexeddb/auto'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterAll, afterEach, expect, it } from 'vitest'
@@ -10,8 +11,17 @@ import { db } from '../lib/db/database'
 afterEach(cleanup)
 afterAll(() => db.delete())
 
+function renderApp(path = '/') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
 it('renders the local storage status and moves focus after navigation', async () => {
-  render(<MemoryRouter><App /></MemoryRouter>)
+  renderApp()
   expect(await screen.findByText('Local storage is ready in this browser.')).toBeTruthy()
 
   const menu = screen.getByRole('button', { name: 'Menu' })
@@ -24,7 +34,7 @@ it('renders the local storage status and moves focus after navigation', async ()
 })
 
 it('provides a dashboard link for an unrecognized route', () => {
-  render(<MemoryRouter initialEntries={['/unknown']}><App /></MemoryRouter>)
+  renderApp('/unknown')
   expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy()
   expect(screen.getByRole('main').querySelector('a')?.getAttribute('href')).toBe('/')
 })

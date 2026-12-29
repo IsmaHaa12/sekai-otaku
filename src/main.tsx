@@ -4,9 +4,12 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
 import './styles/global.css'
+import './styles/catalogue.css'
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 5 * 60_000 } },
+  defaultOptions: { queries: {
+    retry: false, refetchOnWindowFocus: false, staleTime: 5 * 60_000, networkMode: 'always',
+  } },
 })
 
 const root = document.getElementById('root')

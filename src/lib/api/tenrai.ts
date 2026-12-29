@@ -1,6 +1,8 @@
 import { z } from 'zod'
-import { MetadataError } from './metadata'
-import type { MetadataDetails, MetadataPage, MetadataProvider, MetadataSummary } from './metadata'
+import { MetadataError, workFormats } from './metadata'
+import type {
+  CastMember, DiscoveryList, MetadataDetails, MetadataPage, MetadataProvider, MetadataSummary, RelatedWork, VoiceActor, WorkKind,
+} from './metadata'
 
 const baseUrl = 'https://api.tenrai.org/v1/'
 const minimumStartInterval = 550
@@ -10,25 +12,59 @@ const requestTimeout = 8_000
 
 const malIdSchema = z.int().positive()
 const pageSchema = z.int().min(1).max(20_000)
-const countSchema = z.int().nonnegative().nullable()
+const countSchema = z.int().nonnegative().nullish()
 const nameSchema = z.string().trim().min(1)
+const optionalText = z.string().trim().nullish()
 const imageVariant = z.object({ image_url: z.string().nullable().optional() })
 const baseSchema = z.object({
   mal_id: malIdSchema,
   images: z.object({ webp: imageVariant.optional(), jpg: imageVariant.optional() }).nullish(),
 })
+const nameAndId = z.object({ mal_id: malIdSchema, name: nameSchema })
+const voiceSchema = z.object({ person: nameAndId, language: optionalText })
+const appearance = z.object({ mal_id: malIdSchema, title: nameSchema })
+const relationSchema = z.object({
+  relation: optionalText,
+  entry: z.array(nameAndId.extend({ type: z.string() })),
+})
 const mediaSchema = baseSchema.extend({
   title: nameSchema,
-  genres: z.array(z.object({ mal_id: malIdSchema, name: nameSchema })),
-  synopsis: z.string().nullable().optional(),
+  title_english: optionalText,
+  genres: z.array(nameAndId).nullish(),
+  explicit_genres: z.array(nameAndId).nullish(),
+  synopsis: optionalText,
+  type: optionalText,
+  status: optionalText,
+  score: z.number().min(0).max(10).nullish(),
+  relations: z.array(relationSchema).nullish(),
 })
-const animeSchema = mediaSchema.extend({ episodes: countSchema })
+const animeSchema = mediaSchema.extend({ episodes: countSchema, rating: optionalText })
+  .transform((entry) => ({ ...entry, kind: 'anime' as const }))
 const mangaSchema = mediaSchema.extend({ chapters: countSchema, volumes: countSchema })
-const characterSchema = baseSchema.extend({ name: nameSchema, about: z.string().nullable().optional() })
+  .transform((entry) => ({ ...entry, kind: 'manga' as const }))
+const characterSchema = baseSchema.extend({
+  name: nameSchema,
+  about: optionalText,
+  anime: z.array(z.object({ anime: appearance, role: optionalText })).nullish(),
+  manga: z.array(z.object({ manga: appearance, role: optionalText })).nullish(),
+  voices: z.array(voiceSchema).nullish(),
+}).transform((entry) => ({ ...entry, kind: 'character' as const }))
+const castSchema = z.object({
+  character: baseSchema.extend({ name: nameSchema }),
+  role: optionalText,
+  voice_actors: z.array(voiceSchema).nullish(),
+})
 const schemas = { anime: animeSchema, manga: mangaSchema, character: characterSchema } as const
 type TenraiEntry = z.infer<(typeof schemas)[keyof typeof schemas]>
 const endpoints = { anime: 'anime', manga: 'manga', character: 'characters' } as const
 const paginationSchema = z.object({ current_page: pageSchema.optional(), has_next_page: z.boolean() })
+const discoveryRoutes = {
+  seasonal: { path: 'seasons/now', kind: 'anime' },
+  'top-anime': { path: 'top/anime', kind: 'anime' },
+  'popular-anime': { path: 'top/anime', kind: 'anime' },
+  'top-manga': { path: 'top/manga', kind: 'manga' },
+  'popular-manga': { path: 'top/manga', kind: 'manga' },
+} as const satisfies Record<DiscoveryList, { path: string; kind: WorkKind }>
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
@@ -51,30 +87,82 @@ function safeImage(value?: string | null) {
   return null
 }
 
+function imageFrom({ images }: z.infer<typeof baseSchema>) {
+  return safeImage(images?.webp?.image_url) ?? safeImage(images?.jpg?.image_url)
+}
+
 function normalize(entry: TenraiEntry): MetadataSummary {
   const shared = {
     malId: entry.mal_id,
-    imageUrl: safeImage(entry.images?.webp?.image_url) ?? safeImage(entry.images?.jpg?.image_url),
+    imageUrl: imageFrom(entry),
   }
 
-  if ('name' in entry) {
+  if (entry.kind === 'character') {
     return {
       ...shared, kind: 'character', title: entry.name,
       sourceUrl: `https://myanimelist.net/character/${entry.mal_id}`,
     }
   }
 
-  const genres = entry.genres.map((genre) => ({ malId: genre.mal_id, name: genre.name }))
-  if ('episodes' in entry) {
+  const genres = (entry.genres ?? []).map((genre) => ({ malId: genre.mal_id, name: genre.name }))
+  const format = entry.type ? { format: entry.type } : {}
+  if (entry.kind === 'anime') {
     return {
-      ...shared, kind: 'anime', title: entry.title, totalEpisodes: entry.episodes, genres,
+      ...shared, ...format, kind: 'anime', title: entry.title_english || entry.title, totalEpisodes: entry.episodes ?? null, genres,
       sourceUrl: `https://myanimelist.net/anime/${entry.mal_id}`,
     }
   }
   return {
-    ...shared, kind: 'manga', title: entry.title, totalChapters: entry.chapters, totalVolumes: entry.volumes, genres,
+    ...shared, ...format, kind: 'manga', title: entry.title_english || entry.title, totalChapters: entry.chapters ?? null,
+    totalVolumes: entry.volumes ?? null, genres,
     sourceUrl: `https://myanimelist.net/manga/${entry.mal_id}`,
   }
+}
+
+function distinct<T>(entries: T[], key: (entry: T) => string) {
+  const seen = new Set<string>()
+  return entries.filter((entry) => {
+    const id = key(entry)
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
+}
+
+function voiceActors(entries?: z.infer<typeof voiceSchema>[] | null): VoiceActor[] {
+  return distinct((entries ?? []).map(({ person, language }) => ({
+    malId: person.mal_id,
+    name: person.name,
+    language: language || null,
+    sourceUrl: `https://myanimelist.net/people/${person.mal_id}`,
+  })), ({ malId, language }) => `${malId}:${language}`)
+}
+
+function relatedWorks(entry: TenraiEntry): RelatedWork[] {
+  const works: RelatedWork[] = []
+  if (entry.kind === 'character') {
+    for (const { anime, role } of entry.anime ?? []) {
+      works.push({ kind: 'anime', malId: anime.mal_id, title: anime.title, context: role || null })
+    }
+    for (const { manga, role } of entry.manga ?? []) {
+      works.push({ kind: 'manga', malId: manga.mal_id, title: manga.title, context: role || null })
+    }
+  } else {
+    for (const group of entry.relations ?? []) {
+      for (const work of group.entry) {
+        if (work.type === 'anime' || work.type === 'manga') {
+          works.push({ kind: work.type, malId: work.mal_id, title: work.name, context: group.relation || null })
+        }
+      }
+    }
+  }
+  return distinct(works, ({ kind, malId, context }) => `${kind}:${malId}:${context}`)
+}
+
+function isSuitableForCatalogue(entry: TenraiEntry) {
+  if (entry.kind === 'character') return true
+  if (entry.kind === 'anime' && /^(R\+|Rx)(\s|$)/i.test(entry.rating ?? '')) return false
+  return !entry.explicit_genres?.some(({ name }) => /^(hentai|erotica)$/i.test(name))
 }
 
 function parseRetryAfter(value: string | null, now: number) {
@@ -177,8 +265,26 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
     }
   }
 
+  async function getPage(url: URL, kind: keyof typeof schemas, page: number, signal?: AbortSignal, format?: string) {
+    pageSchema.parse(page)
+    url.searchParams.set('page', String(page))
+    url.searchParams.set('limit', '20')
+    url.searchParams.set('sfw', 'true')
+    if (format && workFormats[kind].some(([value]) => value === format)) url.searchParams.set('type', format)
+    const schema = z.object({ data: z.array(schemas[kind]), pagination: paginationSchema })
+    const result = parse(schema, await request(url, signal))
+    if (result.pagination.current_page !== undefined && result.pagination.current_page !== page) {
+      throw new MetadataError('The metadata response returned a different page.', 'invalid-response')
+    }
+    return {
+      items: distinct(result.data.filter(isSuitableForCatalogue).map(normalize), ({ kind, malId }) => `${kind}:${malId}`),
+      page,
+      hasNextPage: page < 20_000 && result.pagination.has_next_page,
+    }
+  }
+
   return {
-    async search(kind, query, page = 1, signal): Promise<MetadataPage> {
+    async search(kind, query, page = 1, signal, format): Promise<MetadataPage> {
       signal?.throwIfAborted()
       pageSchema.parse(page)
       const term = query.trim()
@@ -187,25 +293,42 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
 
       const url = new URL(endpoints[kind], baseUrl)
       url.searchParams.set('q', term)
-      url.searchParams.set('page', String(page))
-      url.searchParams.set('limit', '20')
-      if (kind !== 'character') url.searchParams.set('sfw', 'true')
-      const schema = z.object({ data: z.array(schemas[kind]), pagination: paginationSchema })
-      const result = parse(schema, await request(url, signal))
-      if (result.pagination.current_page !== undefined && result.pagination.current_page !== page) {
-        throw new MetadataError('The metadata response returned a different page.', 'invalid-response')
-      }
-      return { items: result.data.map(normalize), page, hasNextPage: result.pagination.has_next_page }
+      return getPage(url, kind, page, signal, format)
+    },
+
+    discover(list, page = 1, signal, format) {
+      const { path, kind } = discoveryRoutes[list]
+      const url = new URL(path, baseUrl)
+      if (list.startsWith('popular')) url.searchParams.set('filter', 'bypopularity')
+      return getPage(url, kind, page, signal, list === 'seasonal' ? undefined : format)
     },
 
     async getDetails(kind, malId, signal): Promise<MetadataDetails> {
       signal?.throwIfAborted()
       malIdSchema.parse(malId)
       const url = new URL(`${endpoints[kind]}/${malId}/full`, baseUrl)
+      url.searchParams.set('sfw', 'true')
       const { data } = parse(z.object({ data: schemas[kind] }), await request(url, signal))
       if (data.mal_id !== malId) throw new MetadataError('The metadata response returned a different MAL ID.', 'invalid-response')
-      const description = 'name' in data ? data.about : data.synopsis
-      return { ...normalize(data), description: description ?? null }
+      return {
+        ...normalize(data),
+        description: (data.kind === 'character' ? data.about : data.synopsis) || null,
+        status: data.kind === 'character' ? null : data.status || null,
+        communityScore: data.kind === 'character' ? null : data.score || null,
+        relatedWorks: relatedWorks(data),
+        voiceActors: data.kind === 'character' ? voiceActors(data.voices) : [],
+      }
+    },
+
+    async getCast(kind, malId, signal): Promise<CastMember[]> {
+      signal?.throwIfAborted()
+      malIdSchema.parse(malId)
+      const url = new URL(`${endpoints[kind]}/${malId}/characters`, baseUrl)
+      const { data } = parse(z.object({ data: z.array(castSchema) }), await request(url, signal))
+      return distinct(data.map(({ character, role, voice_actors }) => ({
+        malId: character.mal_id, name: character.name, imageUrl: imageFrom(character), role: role || null,
+        voiceActors: voiceActors(voice_actors),
+      })), ({ malId }) => String(malId))
     },
   }
 }

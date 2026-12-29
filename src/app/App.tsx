@@ -3,15 +3,18 @@ import {
   Menu, Settings, Sparkles, Users, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, matchPath, NavLink, Route, Routes, useLocation } from 'react-router'
 import { ActionLink, Button, Panel } from '../components/ui'
+import { CataloguePage, DiscoveryPage } from '../features/catalogue/CataloguePage'
+import { DetailPage } from '../features/catalogue/DetailPage'
+import { media } from '../features/catalogue/shared'
 import { db } from '../lib/db/database'
 
 const pages = [
   { path: '/', label: 'Dashboard', icon: House, tone: 'lavender', description: '' },
-  { path: '/anime', label: 'Anime', icon: Clapperboard, tone: 'lavender', description: 'Track what you’re watching, episode by episode.' },
-  { path: '/manga', label: 'Manga', icon: BookOpen, tone: 'mint', description: 'Keep your reading progress and next volumes in one place.' },
-  { path: '/characters', label: 'Characters', icon: Users, tone: 'pink', description: 'Save favorites and organize your personal tiers.' },
+  { path: '/anime', label: 'Anime', icon: Clapperboard, tone: 'lavender', description: 'Find anime by title and explore related works.' },
+  { path: '/manga', label: 'Manga', icon: BookOpen, tone: 'mint', description: 'Look up chapters, volumes, and adaptations.' },
+  { path: '/characters', label: 'Characters', icon: Users, tone: 'pink', description: 'Look up characters, appearances, and voice actors.' },
   { path: '/discover', label: 'Discover', icon: Compass, tone: 'yellow', description: 'Find seasonal anime and popular titles.' },
   { path: '/statistics', label: 'Statistics', icon: BarChart3, tone: 'blue', description: 'See patterns in your own collection and ratings.' },
   { path: '/settings', label: 'Settings', icon: Settings, tone: 'mint', description: 'Manage display preferences and collection backups.' },
@@ -63,7 +66,7 @@ function Navigation() {
       </Button>
       <nav id="primary-nav" aria-label="Main navigation" className="primary-nav" data-open={menuOpen}>
         {pages.map(({ path, label, icon: Icon }) => (
-          <NavLink key={path} to={path} end onClick={() => closeMenu(pathname === path)}>
+          <NavLink key={path} to={path} end={path === '/'} onClick={() => closeMenu(pathname === path)}>
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
@@ -95,7 +98,7 @@ function Dashboard() {
         </div>
       </Panel>
       <section className="collection" aria-labelledby="collection-title">
-        <h2 id="collection-title">Your collection</h2>
+        <h2 id="collection-title">Browse the catalogue</h2>
         <div className="collection-grid">
           {collectionPages.map(({ path, label, description, icon: Icon, tone }) => (
             <Link key={path} className="collection-card panel" to={path}>
@@ -144,8 +147,9 @@ export function App() {
   const previousPath = useRef(pathname)
 
   useEffect(() => {
-    const label = pages.find((page) => page.path === pathname)?.label ?? 'Page not found'
-    document.title = `${label} · SEKAI//OTAKU`
+    const label = pages.find((page) => matchPath(page.path, pathname))?.label ?? 'Page not found'
+    const isDetail = Object.values(media).some(({ path }) => matchPath(`${path}/:malId`, pathname))
+    if (!isDetail) document.title = `${label} · SEKAI//OTAKU`
     if (pathname !== previousPath.current) {
       document.getElementById('page-title')?.focus()
       previousPath.current = pathname
@@ -159,7 +163,14 @@ export function App() {
       <main id="main" tabIndex={-1} className="content">
         <Routes>
           <Route index element={<Dashboard />} />
-          {pages.slice(1).map((page) => (
+          <Route path="/discover" element={<DiscoveryPage />} />
+          <Route path="/anime" element={<CataloguePage key="anime" kind="anime" />} />
+          <Route path="/manga" element={<CataloguePage key="manga" kind="manga" />} />
+          <Route path="/characters" element={<CataloguePage key="character" kind="character" />} />
+          <Route path="/anime/:malId" element={<DetailPage kind="anime" />} />
+          <Route path="/manga/:malId" element={<DetailPage kind="manga" />} />
+          <Route path="/characters/:malId" element={<DetailPage kind="character" />} />
+          {pages.slice(-2).map((page) => (
             <Route key={page.path} path={page.path} element={<SectionPage page={page} />} />
           ))}
           <Route path="*" element={<MissingPage />} />

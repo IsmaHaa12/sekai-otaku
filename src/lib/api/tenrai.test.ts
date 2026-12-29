@@ -61,7 +61,7 @@ describe('Tenrai metadata provider', () => {
     await expect(character).resolves.toMatchObject({
       kind: 'character', malId: 42, description: 'Bio', sourceUrl: 'https://myanimelist.net/character/42',
     })
-    expect(String(fetchRequest.mock.calls[1]?.[0])).toBe('https://api.tenrai.org/v1/characters/42/full')
+    expect(String(fetchRequest.mock.calls[1]?.[0])).toBe('https://api.tenrai.org/v1/characters/42/full?sfw=true')
   })
 
   it('rejects malformed counts, mismatched IDs and malformed JSON without retrying', async () => {
@@ -150,6 +150,71 @@ describe('Tenrai metadata provider', () => {
     await activeCheck
     await vi.advanceTimersByTimeAsync(1_000)
     expect(fetchRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the discovery endpoint and backend filters without requesting eager details', async () => {
+    const fetchRequest = vi.fn<typeof fetch>().mockImplementation(async () => emptyPage())
+    const provider = createTenraiProvider(fetchRequest)
+    await expect(provider.discover('seasonal', 1, undefined, 'tv')).resolves.toMatchObject({ items: [] })
+    const popular = provider.discover('popular-manga', 2, undefined, 'manhwa')
+    await vi.advanceTimersByTimeAsync(550)
+    await popular
+    expect(fetchRequest.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://api.tenrai.org/v1/seasons/now?page=1&limit=20&sfw=true',
+      'https://api.tenrai.org/v1/top/manga?filter=bypopularity&page=2&limit=20&sfw=true&type=manhwa',
+    ])
+  })
+
+  it('preserves pagination after dropping explicit and duplicate items', async () => {
+    const fetchRequest = vi.fn<typeof fetch>().mockResolvedValue(json({
+      data: [anime, anime, { ...anime, mal_id: 43, rating: 'Rx - Hentai' }, {
+        ...anime, mal_id: 44, explicit_genres: [{ mal_id: 49, name: 'Erotica' }],
+      }],
+      pagination: { current_page: 3, has_next_page: true },
+    }))
+    const page = await createTenraiProvider(fetchRequest).discover('top-anime', 3)
+    expect(page).toMatchObject({ page: 3, hasNextPage: true, items: [{ malId: 42 }] })
+  })
+
+  it('normalizes character appearances and voice actors by their MAL identities', async () => {
+    const actor = { person: { mal_id: 2, name: 'Example Actor', url: 'https://untrusted.example/' }, language: 'Japanese' }
+    const fetchRequest = vi.fn<typeof fetch>().mockResolvedValue(json({ data: {
+      mal_id: 42, name: 'Example Character',
+      anime: [{ anime: { mal_id: 7, title: 'Example Work' }, role: 'Main' }],
+      manga: [{ manga: { mal_id: 7, title: 'Example Work' }, role: 'Supporting' }],
+      voices: [actor, actor],
+    } }))
+    await expect(createTenraiProvider(fetchRequest).getDetails('character', 42)).resolves.toMatchObject({
+      description: null,
+      relatedWorks: [{ kind: 'anime', malId: 7, context: 'Main' }, { kind: 'manga', malId: 7, context: 'Supporting' }],
+      voiceActors: [{ malId: 2, language: 'Japanese', sourceUrl: 'https://myanimelist.net/people/2' }],
+    })
+  })
+
+  it('normalizes cast separately and treats unavailable fields as unknown', async () => {
+    const fetchRequest = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ data: [{ character: { mal_id: 9, name: 'Example Character' } }] }))
+      .mockResolvedValueOnce(json({ data: { mal_id: 42, title: 'Example Work', score: 0 } }))
+    const provider = createTenraiProvider(fetchRequest)
+    await expect(provider.getCast('manga', 42)).resolves.toEqual([
+      { malId: 9, name: 'Example Character', imageUrl: null, role: null, voiceActors: [] },
+    ])
+    const detail = provider.getDetails('anime', 42)
+    await vi.advanceTimersByTimeAsync(550)
+    await expect(detail).resolves.toMatchObject({ totalEpisodes: null, communityScore: null, relatedWorks: [] })
+  })
+
+  it('rejects a list with mismatched pagination or an invalid relationship identity', async () => {
+    const fetchRequest = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ data: [], pagination: { current_page: 3, has_next_page: true } }))
+      .mockResolvedValueOnce(json({ data: {
+        ...anime, relations: [{ relation: 'Sequel', entry: [{ mal_id: -2, type: 'anime', name: 'Example' }] }],
+      } }))
+    const provider = createTenraiProvider(fetchRequest)
+    await expect(provider.discover('top-anime', 2)).rejects.toMatchObject({ code: 'invalid-response' })
+    const detail = expect(provider.getDetails('anime', 42)).rejects.toMatchObject({ code: 'invalid-response' })
+    await vi.advanceTimersByTimeAsync(550)
+    await detail
   })
 
   it('bounds retries after timeouts', async () => {
