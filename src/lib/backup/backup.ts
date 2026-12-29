@@ -45,6 +45,23 @@ const envelope = z.strictObject({
 })
 
 function validate(raw: unknown) {
+  // Avoid constructing millions of validation issues from a small file of nested arrays.
+  if (raw && typeof raw === 'object') {
+    for (const key of ['anime', 'manga', 'characters', 'snapshots', 'preferences']) {
+      const rows: unknown = Reflect.get(raw, key)
+      if (!Array.isArray(rows)) continue
+      if (rows.length > 50_000) throw new Error('Too many records in ' + key + '.')
+      for (const row of rows) {
+        if (!row || typeof row !== 'object') continue
+        for (const field of ['tags', 'genres', 'appearances']) {
+          const values: unknown = Reflect.get(row, field)
+          if (Array.isArray(values) && values.length > (field === 'appearances' ? 5000 : 100)) {
+            throw new Error('Too many ' + field + ' in ' + key + '.')
+          }
+        }
+      }
+    }
+  }
   const parsed = envelope.safeParse(raw)
   if (!parsed.success) {
     if (raw && typeof raw === 'object' && 'schemaVersion' in raw && raw.schemaVersion !== 1) {

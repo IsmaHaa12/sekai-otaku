@@ -1,10 +1,12 @@
 # SEKAI//OTAKU
 
+Local release candidate `v0.1.0-rc.1` | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
+
 A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
 
 ## Local setup
 
-Verified with Node 22.24.0 and npm 11.7.0. Run these commands in PowerShell from the project directory on D:. The cache, temporary directory, and Chromium installation are local to this checkout.
+Verified with Node 22.24.0 and npm 11.7.0. Run these commands in PowerShell from the project directory on D:. The cache, temporary directory, and browser installations are local to this checkout.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path '.local\npm-cache','.local\tmp','.local\playwright' | Out-Null
@@ -18,17 +20,30 @@ npm.cmd exec -- playwright install chromium --only-shell
 npm.cmd run dev
 ```
 
-## Quality checks
+Open the loopback URL printed by Vite. Use the same browser profile and origin each time. Development and production preview normally have different ports, so they have separate collections.
 
-Run the build before the browser suite. Playwright serves the production build on loopback and runs it in desktop Chromium and a mobile Chromium profile.
+## Production build and local preview
 
 ```powershell
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+Open [local preview](http://127.0.0.1:4173). Stop preview before starting browser tests. For a static host, only the contents of `dist/` belong at the site root. Netlify-style `_redirects` and `_headers` in `public/` supply the SPA fallback and response policies. Other hosts need equivalent configuration. Verify HTTPS, deep links, real asset responses and headers at the target before considering release. No hosting or publication has been authorized.
+
+## Quality checks
+
+Run the build before the browser suite. Playwright serves the production build on loopback and tests Chromium desktop, Pixel 7 emulation, Firefox and WebKit. Allow about 540 MiB for the additional installed engines on Windows plus temporary download space. For Chromium alone append `-- --project=desktop --project=mobile` to the browser test command and omit the additional install.
+
+```powershell
+npm.cmd exec -- playwright install firefox webkit
 npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
 npm.cmd run test:browser
 npm.cmd audit
+node qa/performance.mjs
 ```
 
 ## Architecture
@@ -38,14 +53,20 @@ npm.cmd audit
 - `src/app` contains the responsive shell. `src/features/catalogue` owns search, discovery, and detail pages. The search term, discovery list, formats, and page are represented in the URL. Format filters are available on supported endpoints. Cast loads on demand from the selected detail page.
 - `src/lib/api` defines the application’s metadata types and the shared Tenrai adapter. The adapter validates consumed fields before normalization, retains MAL IDs, and limits concurrency to one in-flight request with at least 550 ms between request starts per app instance. Search pauses for 400 ms after editing and cancels obsolete queries. TanStack Query caches and deduplicates requests by search, list, or record identity. It delegates retry decisions to the adapter, which allows up to two retries for transient failures and honors Tenrai’s shared-IP rate-limit cooldown.
 - `src/lib/db` keeps personal anime, manga, character, and settings records in versioned Dexie tables. The metadata snapshot table uses `[kind+malId]` as its key, so metadata updates cannot overwrite progress, scores, favorites, tiers, or notes. Keep prior schema declarations when adding an upgrade. The migration tests cover an additive upgrade and rollback after an upgrade failure.
-- The production build limits browser requests with a Content Security Policy. A static host will need a route fallback to `index.html` and an HTTP policy header for frame restrictions before publication.
+- The production build limits browser requests with a Content Security Policy. The local production preview mirrors the global response headers in `public/_headers`.
+
+## Backup and recovery
+
 - Local storage belongs to a browser profile and origin. Clearing site data or switching origins can make an existing collection inaccessible. Browsers can also evict data under storage pressure. Export regularly in Settings and keep the plaintext JSON private. Version 1 includes personal records, saved metadata (including image URLs only) and supported preferences. Files are limited to 10 MiB and 50,000 rows per list.
 - Preview a file before importing. Invalid records and duplicate keys block the entire file. Merge adds missing records and preserves local entries by media kind and MAL ID, along with local preference values. Confirmed replacement overwrites all collections and supported preferences. If data changes after preview, select the file again. The restore transaction rolls back on failure. Progress may exceed corrected metadata totals and is preserved.
 
+- Before moving origins, use **Settings > Export JSON** at the old address and save a separate copy. At the new address select **Import JSON** and check counts, conflicts and invalid rows. Prefer **Merge backup**. To restore exactly, first export the current state, choose **Replace local data**, confirm erasure and select **Replace and restore**. Check each shelf and reload. To undo a replacement, restore your earlier export. A missing image does not prevent access to notes.
+- For a rejected file, keep the original, check its version and size and retry with a known good export. For a storage error, free disk space without clearing this site's data. There is no server copy to recover lost records.
+
 ## Catalogue source and privacy
 
-MyAnimeList is the catalogue source. Tenrai provides its public metadata through an unauthenticated, unofficial API. Search terms and request metadata reach Tenrai when catalogue features use the adapter. Poster requests go to the MyAnimeList image CDN. Personal collection records stay in IndexedDB. Discovery and search request Tenrai’s adult-content filter and also drop entries with known explicit ratings or genre tags. Filtering depends on the provider’s metadata and labelling. Tenrai offers no uptime guarantee, and public distribution of third-party artwork and descriptions may require permission from their owners. [Tenrai documentation](https://api.tenrai.org/documentation) · [Terms](https://tenrai.org/terms) · [Privacy policy](https://tenrai.org/privacy)
+MyAnimeList is the catalogue source. Tenrai provides its public metadata through an unauthenticated, unofficial API. Search terms and request metadata reach Tenrai when catalogue features use the adapter. Poster requests go to the MyAnimeList image CDN. Personal entries and settings stay in IndexedDB unless exported. IDs in detail requests and poster URLs can reveal interests. Search terms appear in the URL and may appear in browser history and host logs. External services receive network information such as IP addresses. No analytics or cloud sync is included. Discovery and search request Tenrai’s adult-content filter and also drop entries with known explicit ratings or genre tags. Filtering depends on the provider’s metadata and labelling. Tenrai offers no uptime guarantee, and public distribution of third-party artwork and descriptions may require permission from their owners. [Tenrai documentation](https://api.tenrai.org/documentation) · [Terms](https://tenrai.org/terms) · [Privacy policy](https://tenrai.org/privacy)
 
 ## Dependency review
 
-Direct packages use MIT, ISC, or Apache-2.0 licenses. The lockfile also lists transitive packages under BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, and MPL-2.0. Review distribution notices and catalogue image rights before a public release. Automated catalogue tests use mocked Tenrai responses and run independently of live provider checks.
+Direct packages use MIT, ISC, or Apache-2.0 licenses. The lockfile also lists transitive packages under BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, and MPL-2.0. See [bundled notices](public/THIRD-PARTY-NOTICES.txt). Review distribution notices and catalogue image rights before a public release. Automated catalogue tests use mocked Tenrai responses and run independently of live provider checks.

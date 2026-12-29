@@ -10,6 +10,8 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],

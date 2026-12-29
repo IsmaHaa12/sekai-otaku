@@ -46,6 +46,8 @@ it('round trips all three namespaces, snapshots and settings without a provider'
 
 it('rejects invalid, oversized and future files before writing', async () => {
   await expect(previewBackup(new Blob(['{']))).rejects.toThrow(/JSON/)
+  await expect(previewBackup(file({ characters: [{ tags: Array(101).fill('a') }] }))).rejects.toThrow(/Too many tags/)
+  await expect(previewBackup(file({ anime: Array(50_001).fill(0) }))).rejects.toThrow(/Too many records/)
   await expect(previewBackup(file({}))).rejects.toThrow(/structure/)
   await expect(previewBackup(file({ schemaVersion: 2 }))).rejects.toThrow(/version/)
   await expect(previewBackup(new Blob([new Uint8Array(maxBytes + 1)]))).rejects.toThrow(/MiB/)

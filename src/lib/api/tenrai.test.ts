@@ -45,6 +45,8 @@ describe('Tenrai metadata provider', () => {
     const [request, init] = fetchRequest.mock.calls[0] ?? []
     expect(String(request)).toBe('https://api.tenrai.org/v1/anime?q=title+%26+name&page=2&limit=20&sfw=true')
     expect(init?.credentials).toBe('omit')
+    expect(init?.referrerPolicy).toBe('no-referrer')
+    expect(init?.redirect).toBe('error')
     expect(result).toEqual({
       items: [{
         kind: 'anime', malId: 42, title: 'Test anime', totalEpisodes: null, genres: [{ malId: 8, name: 'Drama' }],

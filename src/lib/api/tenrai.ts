@@ -220,7 +220,7 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
       const timeout = AbortSignal.timeout(requestTimeout)
       const signal = callerSignal ? AbortSignal.any([callerSignal, timeout]) : timeout
       try {
-        const response = await fetchRequest(url, { signal, credentials: 'omit', redirect: 'error' })
+        const response = await fetchRequest(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' })
         if (!response.ok) {
           const rateLimited = response.status === 429
           const retryAfter = parseRetryAfter(response.headers.get('Retry-After'), Date.now())

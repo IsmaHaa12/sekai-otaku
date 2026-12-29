@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Database } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ActionLink, Button } from '../../components/ui'
 import type { MediaKind } from '../../lib/api/metadata'
@@ -43,7 +43,7 @@ function LibraryCard({ row, preview, edit }: { row: Saved; preview: boolean; edi
             <Steps row={row} compact={preview} />
           </>
         )}
-        {!preview && entry.notes && <p className="note-preview">{entry.notes}</p>}
+        {!preview && entry.notes && <p className="note-preview">{entry.notes.slice(0, 300)}{entry.notes.length > 300 && "..."}</p>}
         {!preview && <Button className="control-neutral" aria-label={`Edit ${title}`} onClick={edit}>Edit</Button>}
       </div>
     </li>
@@ -51,12 +51,20 @@ function LibraryCard({ row, preview, edit }: { row: Saved; preview: boolean; edi
 }
 
 function Shelf({ rows, preview = false }: { rows: Saved[]; preview?: boolean }) {
+  const grid = useRef<HTMLUListElement>(null)
+  const [limit, setLimit] = useState(40)
   const [editing, setEditing] = useState<Saved>()
   return (
     <>
-      <ul className={`library-grid ${preview ? 'preview-grid' : ''}`}>
-        {rows.map((row) => <LibraryCard key={row.entry.malId} row={row} preview={preview} edit={() => setEditing(row)} />)}
+      <ul ref={grid} className={`library-grid ${preview ? 'preview-grid' : ''}`}>
+        {rows.slice(0, limit).map((row) => <LibraryCard key={row.entry.malId} row={row} preview={preview} edit={() => setEditing(row)} />)}
       </ul>
+      {rows.length > limit && (
+        <Button className="control-neutral" onClick={() => {
+          setLimit(limit + 40)
+          requestAnimationFrame(() => grid.current?.children[limit]?.querySelector('a')?.focus())
+        }}>Show more ({limit} of {rows.length})</Button>
+      )}
       {editing && <Editor row={editing} close={() => setEditing(undefined)} />}
     </>
   )
@@ -139,7 +147,7 @@ export function Library({ kind }: { kind: MediaKind }) {
               </select></label>
             </div>
             <p className="match-count" role="status">{matches.length} of {rows.length} saved</p>
-            {matches.length ? <Shelf rows={matches} /> : <Notice title="No matches"><p>Try another search or filter.</p></Notice>}
+            {matches.length ? <Shelf key={JSON.stringify([term, filter, tag, added, sort])} rows={matches} /> : <Notice title="No matches"><p>Try another search or filter.</p></Notice>}
           </>
         )}
     </div>

@@ -9,7 +9,9 @@ test('renders the production shell, navigates with a keyboard and reloads a deep
     await route.abort()
   })
 
-  await page.goto('/')
+  const response = await page.goto('/')
+  expect(response?.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(response?.headers()['referrer-policy']).toBe('no-referrer')
   await expect(page).toHaveTitle('Dashboard · SEKAI//OTAKU')
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
     'content', /connect-src 'self' https:\/\/api\.tenrai\.org/,

@@ -20,10 +20,16 @@ test('saves and edits all collections, updates progress offline and confirms rem
   for (const [kind, title] of [['anime', 'Sky'], ['manga', 'Cloud'], ['characters', 'Pilot']] as const) {
     await page.goto('/' + kind + '?q=' + title)
     const save = button((kind === 'characters' ? 'Favorite' : 'Add to list') + ' · ' + title)
+    await expect(save).toBeEnabled()
     await save.focus()
     await page.keyboard.press('Enter')
     await page.getByRole('link', { name: 'View saved ' + title }).click()
-    await button('Edit ' + title).click()
+    const edit = button('Edit ' + title)
+    await edit.press('Enter')
+    await expect(button('Close editor')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(edit).toBeFocused()
+    await edit.press('Enter')
     await editor.getByLabel('Personal notes').fill('Notes for ' + title)
     if (kind === 'characters') {
       await editor.getByLabel('Tier').focus()

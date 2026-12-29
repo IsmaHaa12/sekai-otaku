@@ -59,7 +59,7 @@ function Navigation() {
           </NavLink>
         ))}
       </nav>
-      <nav aria-label="Personal collections" className="library-nav">
+      <nav onClick={() => closeMenu(false)} aria-label="Personal collections" className="library-nav">
         <NavLink to="/" end><House size={19} />Home</NavLink>
         {Object.values(media).map(({ path, label, icon: Icon }) => (
           <NavLink key={path} to={'/library' + path}><Icon size={19} />My {label}</NavLink>
@@ -95,7 +95,7 @@ export function App() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" tabIndex={0} href="#main">Skip to content</a>
       <Navigation />
 
       <main id="main" tabIndex={-1} className="content">

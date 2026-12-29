@@ -49,9 +49,10 @@ export async function readCollection(kind: MediaKind): Promise<Saved[]> {
   const entries = table(kind)
   return db.transaction('r', entries, db.metadataSnapshots, async () => {
     const rows = await entries.toArray()
-    const snapshots = await db.metadataSnapshots.bulkGet(rows.map(({ malId }) => [kind, malId]))
-    return rows.map((entry, index) => ({
-      kind, entry, snapshot: snapshots[index], title: snapshots[index]?.title ?? `MAL #${entry.malId}`,
+    const snapshots = await db.metadataSnapshots.where('kind').equals(kind).toArray()
+    const byId = new Map(snapshots.map((item) => [item.malId, item]))
+    return rows.map((entry) => ({
+      kind, entry, snapshot: byId.get(entry.malId), title: byId.get(entry.malId)?.title ?? `MAL #${entry.malId}`,
     })).sort((a, b) => b.entry.updatedAt.localeCompare(a.entry.updatedAt))
   })
 }

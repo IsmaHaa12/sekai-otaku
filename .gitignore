@@ -5,3 +5,15 @@ coverage/
 playwright-report/
 test-results/
 *.local
+.env*
+*.log
+*.pem
+*.key
+*.har
+*.zip
+*.tsbuildinfo
+screenshots/
+backups/
+profiles/
+sekai-otaku-*.json
+*backup*.json

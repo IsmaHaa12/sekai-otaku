@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Heart, Minus, Plus, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui'
 import type { MetadataSummary } from '../../lib/api/metadata'
@@ -32,7 +32,7 @@ export function SaveControl({ item, detail = false }: { item: MetadataSummary; d
   const label = kind === 'character' ? 'Favorite' : 'Add to list'
   const Icon = kind === 'character' ? Heart : Plus
   return (
-    <div className="save-control">
+    <div className="save-control" aria-live="polite">
       {saved ? (
         <Link className="control tone-mint" to={libraryPath(kind)} aria-label={`View saved ${item.title}`}>
           <Check size={17} aria-hidden="true" /> Saved
@@ -67,7 +67,7 @@ export function Steps({ row, compact = false }: { row: Saved; compact?: boolean 
               <button type="button" disabled={!value} aria-label={`Decrease ${label} for ${row.title}`} onClick={() => void step(-1)}>
                 <Minus size={15} aria-hidden="true" />
               </button>
-              <strong>{value} / {total ?? '?'}</strong>
+              <strong aria-live="polite" aria-atomic="true">{value} / {total ?? '?'}</strong>
               <button type="button" disabled={total !== null && value >= total} aria-label={`Increase ${label} for ${row.title}`} onClick={() => void step(1)}>
                 <Plus size={15} aria-hidden="true" />
               </button>
@@ -89,7 +89,7 @@ export function Editor({ row, close }: { row: Saved; close: () => void }) {
   const tags = 'favorite' in entry ? tagsOf(entry) : []
   const custom = tags.filter((tag) => !standardTags.includes(tag)).join(', ')
   const fields = progress(entry, row.snapshot)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()
