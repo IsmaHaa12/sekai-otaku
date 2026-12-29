@@ -91,10 +91,10 @@ function formatCount(count: number | null, unit: string) {
   return count === null ? null : `${count.toLocaleString()} ${unit}${count === 1 ? '' : 's'}`
 }
 
-export function PosterGrid({ items }: { items: MetadataSummary[] }) {
+export function PosterGrid({ items, preserveOrder }: { items: MetadataSummary[]; preserveOrder?: boolean }) {
   const { pathname, search } = useLocation()
   const { catalogue } = usePreferences()
-  const ordered = catalogue === 'name' ? [...items].sort((a, b) => a.title.localeCompare(b.title)) : items
+  const ordered = !preserveOrder && catalogue === 'name' ? [...items].sort((a, b) => a.title.localeCompare(b.title)) : items
   return (
     <ul className="poster-grid" aria-label="Catalogue entries">
       {ordered.map((item) => {
@@ -151,6 +151,9 @@ export function CatalogueError({ error, retry }: { error: Error; retry: () => vo
       message = 'Tenrai is limiting requests. Wait a moment and try again.'
     } else if (error.code === 'invalid-response') {
       message = 'Tenrai sent data the app could not read. Try again in a moment.'
+    } else if (error.status === 400) {
+      title = 'Request unavailable'
+      message = 'Tenrai could not accept this request. Check the page and filters, then try again.'
     } else if (error.status === 404) {
       title = 'Entry not found'
       message = 'This MyAnimeList entry is unavailable through Tenrai.'
@@ -164,7 +167,8 @@ export function CatalogueError({ error, retry }: { error: Error; retry: () => vo
   )
 }
 
-export function PageResults({ data, loading, error, retry, page, onPageChange, emptyTitle, emptyText }: {
+export function PageResults({ data, loading, error, retry, page, onPageChange, emptyTitle, emptyText, preserveOrder }: {
+  preserveOrder?: boolean
   data?: MetadataPage
   loading: boolean
   error: Error | null
@@ -183,7 +187,7 @@ export function PageResults({ data, loading, error, retry, page, onPageChange, e
           {data.items.length > 0 ? (
             <>
               <p role="status" className="sr-only">{data.items.length} {data.items.length === 1 ? 'entry' : 'entries'} on page {page}.</p>
-              <PosterGrid items={data.items} />
+              <PosterGrid items={data.items} preserveOrder={preserveOrder} />
             </>
           ) : (
             <Notice title={emptyTitle}><p role="status">{emptyText}</p></Notice>

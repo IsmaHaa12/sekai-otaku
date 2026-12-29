@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MetadataError, workFormats } from './metadata'
+import { MetadataError, validFilters, workFormats } from './metadata'
 import type {
   CastMember, DiscoveryList, MetadataDetails, MetadataPage, MetadataProvider, MetadataSummary, RelatedWork, VoiceActor, WorkKind,
 } from './metadata'
@@ -57,7 +57,12 @@ const castSchema = z.object({
 const schemas = { anime: animeSchema, manga: mangaSchema, character: characterSchema } as const
 type TenraiEntry = z.infer<(typeof schemas)[keyof typeof schemas]>
 const endpoints = { anime: 'anime', manga: 'manga', character: 'characters' } as const
-const paginationSchema = z.object({ current_page: pageSchema.optional(), has_next_page: z.boolean() })
+const paginationSchema = z.object({
+  current_page: pageSchema.optional(), has_next_page: z.boolean(),
+  items: z.object({ total: countSchema }).optional(),
+})
+const genreCatalogue = z.object({ data: z.array(nameAndId).min(1).max(100) })
+const orderBy = { popular: 'members', score: 'score', latest: 'start_date' } as const
 const discoveryRoutes = {
   seasonal: { path: 'seasons/now', kind: 'anime' },
   'top-anime': { path: 'top/anime', kind: 'anime' },
@@ -162,10 +167,14 @@ function relatedWorks(entry: TenraiEntry): RelatedWork[] {
   return distinct(works, ({ kind, malId, context }) => `${kind}:${malId}:${context}`)
 }
 
+function adultGenre({ mal_id, name }: z.infer<typeof nameAndId>) {
+  return mal_id === 12 || mal_id === 49 || /^(hentai|erotica)$/i.test(name)
+}
+
 function isSuitableForCatalogue(entry: TenraiEntry) {
   if (entry.kind === 'character') return true
   if (entry.kind === 'anime' && /^(R\+|Rx)(\s|$)/i.test(entry.rating ?? '')) return false
-  return !entry.explicit_genres?.some(({ name }) => /^(hentai|erotica)$/i.test(name))
+  return !entry.genres?.some(adultGenre) && !entry.explicit_genres?.some(adultGenre)
 }
 
 function parseRetryAfter(value: string | null, now: number) {
@@ -202,6 +211,8 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fetch): MetadataProvider {
+  // Only the latest validated catalogue for this medium can authorize a genre.
+  const genreIds: Record<WorkKind, Set<number>> = { anime: new Set(), manga: new Set() }
   let queue = Promise.resolve()
   let nextStart = 0
   let cooldownUntil = 0
@@ -232,6 +243,10 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
             response.status,
             rateLimited ? retryAfter ?? 1_000 : retryAfter,
           )
+        }
+        if (url.searchParams.has('strict_params') && response.headers.get('X-Ignored-Parameters')) {
+          void response.body?.cancel().catch(() => {})
+          throw new MetadataError('The provider ignored a discovery parameter.', 'invalid-response')
         }
         if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get('Content-Type') ?? '')) {
           void response.body?.cancel().catch(() => {})
@@ -276,10 +291,13 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
     if (format && workFormats[kind].some(([value]) => value === format)) url.searchParams.set('type', format)
     const schema = z.object({ data: z.array(schemas[kind]), pagination: paginationSchema })
     const result = parse(schema, await request(url, signal))
-    if (result.pagination.current_page !== undefined && result.pagination.current_page !== page) {
+    const browsing = url.searchParams.has('order_by')
+    const total = browsing ? result.pagination.items?.total : undefined
+    if ((browsing || result.pagination.current_page !== undefined) && result.pagination.current_page !== page) {
       throw new MetadataError('The metadata response returned a different page.', 'invalid-response')
     }
     return {
+      ...(total != null ? { providerTotal: total } : {}),
       items: distinct(result.data.filter(isSuitableForCatalogue).map(normalize), ({ kind, malId }) => `${kind}:${malId}`),
       page,
       hasNextPage: page < 20_000 && result.pagination.has_next_page,
@@ -287,6 +305,37 @@ export function createTenraiProvider(fetchRequest: typeof fetch = globalThis.fet
   }
 
   return {
+    async getGenres(kind, signal) {
+      const url = new URL(`genres/${kind}?filter=genres&strict_params=true`, baseUrl)
+      const { data } = parse(genreCatalogue, await request(url, signal))
+      if (new Set(data.map(item => item.mal_id)).size !== data.length) {
+        throw new MetadataError('Duplicate genre IDs.', 'invalid-response')
+      }
+      // Ecchi is outside the standard chip catalogue, but remains allowed by standard SFW.
+      const standard = data.filter(g => !adultGenre(g) && g.mal_id !== 9 && !/^ecchi$/i.test(g.name))
+      if (!standard.length) throw new MetadataError('No standard genres returned.', 'invalid-response')
+      genreIds[kind] = new Set(standard.map(g => g.mal_id))
+      return standard.map(({ mal_id, name }) => ({ malId: mal_id, name }))
+    },
+
+    async browse(kind, filters, page = 1, signal) {
+      signal?.throwIfAborted()
+      if (!validFilters(kind, filters)) throw new RangeError('Invalid discovery filters.')
+      if (filters.genres.some(id => !genreIds[kind].has(id))) {
+        throw new RangeError('Select genres from the loaded ' + kind + ' catalogue.')
+      }
+      const url = new URL(endpoints[kind], baseUrl)
+      const params = url.searchParams
+      params.set('strict_params', 'true')
+      if (filters.genres.length) params.set('genres', [...new Set(filters.genres)].sort((a, b) => a - b).join(','))
+      if (filters.status) params.set('status', filters.status)
+      if (filters.year) params.set('year', String(filters.year))
+      if (filters.minScore) params.set('min_score', String(filters.minScore))
+      params.set('order_by', orderBy[filters.sort])
+      params.set('sort', 'desc')
+      return getPage(url, kind, page, signal, filters.format)
+    },
+
     async search(kind, query, page = 1, signal, format): Promise<MetadataPage> {
       signal?.throwIfAborted()
       pageSchema.parse(page)

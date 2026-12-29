@@ -1,8 +1,18 @@
 # SEKAI//OTAKU
 
-Local release candidate `v0.1.0-rc.1` | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
+Development target `v0.2.0-alpha` | [Previous release candidate review](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
 
 A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
+
+## Browse by genre
+
+In **Discover**, choose **Browse anime** or **Browse manga**. No search term is needed. On narrow screens open **Filters**. Select genres with a click, Space or Enter. Every result must match **all** selected genres. Set a format, release status, calendar start year or minimum community score, then choose **Apply filters**. Remove an applied chip to update results immediately. **Reset filters** returns to the first page in popularity order.
+
+Share the resulting URL, for example `/discover?list=browse-anime&genres=1%2C10&format=tv&sort=score`. Genre IDs belong to their media catalogue. Invalid or unavailable selections show a reset link. Tenrai receives the applied parameters and they may appear in browser history and host logs. Personal status, scores and notes are separate.
+
+Tenrai sorts all matches by member count, score or start date, descending. Latest start date can include future releases. The per-page A–Z preference still applies elsewhere. Counts come from Tenrai before local safety exclusions and deduplication, so some pages may contain fewer than 20 visible results. The standard SFW setting remains enabled. Manga Upcoming is omitted because live validation returned no examples.
+
+Genre lists are cached separately in memory for up to 24 hours. Opening either browser with an empty cache requests one genre list and one page. Draft edits send no requests. Each new applied combination or page uses one request before retries. Fresh cached results are reused. Automated tests mock the provider. For an independent live check use the local preview and inspect the catalogue requests in the browser network panel.
 
 ## Local setup
 
