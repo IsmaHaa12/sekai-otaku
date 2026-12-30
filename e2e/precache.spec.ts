@@ -64,6 +64,7 @@ test('a broken update leaves the active shell usable and a corrected build can i
       const registration = await navigator.serviceWorker.register('/sw.js?' + name)
       const next = registration.installing
       if (!next) throw new Error('Missing candidate worker')
+      if (next.scriptURL !== location.origin + '/sw.js?' + name) throw new Error('Unexpected candidate worker')
       return new Promise<string>(resolve => {
         const check = () => {
           if (next.state === 'redundant' || next.state === 'installed') resolve(next.state)
@@ -77,9 +78,14 @@ test('a broken update leaves the active shell usable and a corrected build can i
       expect(await page.evaluate(() => caches.keys())).toEqual(original)
     }
     await context.setOffline(true)
-    const shell = await page.goto(origin + '/settings')
+    // Keep the registration harness alive. Close the real app before reconnecting
+    // so its /sw.js update check cannot compete with the synthetic /sw.js?fixed.
+    const app = await context.newPage()
+    const shell = await app.goto(origin + '/settings')
     expect(shell?.fromServiceWorker()).toBe(true)
-    await expect(page.getByLabel('Display name')).toBeVisible()
+    await expect(app.getByLabel('Display name')).toBeVisible()
+    expect(await app.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(origin + '/sw.js')
+    await app.close()
     await context.setOffline(false)
     fault = ''
     expect(await update('fixed')).toBe('installed')
