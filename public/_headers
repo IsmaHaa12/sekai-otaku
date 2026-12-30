@@ -6,3 +6,6 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
+
+/sw.js
+  Cache-Control: no-cache, max-age=0, must-revalidate

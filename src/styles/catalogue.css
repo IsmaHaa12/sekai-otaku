@@ -255,6 +255,17 @@
   text-align: center;
 }
 
+.poster-placeholder::before {
+  content: '';
+  width: 2.6rem;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--color-ink);
+  border-radius: .6rem;
+  background: var(--color-lavender) url('/icons/sekai.svg') center / cover;
+  box-shadow: 2px 2px var(--color-ink);
+}
+
 .poster-caption {
   display: grid;
   gap: .28rem;
@@ -400,7 +411,7 @@
 .cast-list a > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .cast-list .poster { flex: 0 0 2.35rem; border: 1px solid var(--color-ink); border-radius: .25rem; }
 .cast-list .poster-placeholder { font-size: 0; }
-.cast-list .poster-placeholder svg { width: 15px; }
+.cast-list .poster-placeholder::before { width: 1.3rem; border-width: 1px; border-radius: .3rem; }
 .cast-list p { margin-top: .35rem; overflow-wrap: anywhere; }
 .cast-list p a { text-decoration: underline; }
 

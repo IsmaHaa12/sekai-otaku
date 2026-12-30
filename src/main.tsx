@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
+import { UpdateNotice } from './app/UpdateNotice'
 import './styles/global.css'
 import './styles/catalogue.css'
 import './styles/library.css'
@@ -21,6 +22,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        {import.meta.env.PROD && 'serviceWorker' in navigator && <UpdateNotice />}
         <App />
       </BrowserRouter>
     </QueryClientProvider>

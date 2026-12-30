@@ -156,6 +156,37 @@
 .tone-yellow { background: var(--color-butter); }
 .tone-blue { background: var(--color-sky); }
 
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin: 1rem;
+  padding: .85rem 1rem;
+  background: var(--color-mint);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-hard);
+}
+
+.update-notice div { flex: 1 1 14rem; }
+.update-notice p { font-size: .9rem; }
+
+.offline-notice {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .9rem;
+  margin-bottom: 1.25rem;
+  background: var(--color-butter);
+  border: 2px solid var(--color-ink);
+  border-radius: .75rem;
+  box-shadow: 3px 3px 0 var(--color-ink);
+  font-size: .94rem;
+}
+
+.offline-notice svg { flex: none; }
+
 .storage-status {
   display: flex;
   align-items: center;

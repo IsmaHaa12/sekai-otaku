@@ -1,6 +1,14 @@
 # Changelog
 
-## v0.2.0-alpha (unreleased)
+## v0.3.0-alpha (unreleased)
+
+- Install the production app with a standalone manifest and original regular, maskable and Apple icons.
+- Reopen saved collections, edit progress and notes, view statistics and use JSON backups offline after initial caching. Remote catalogue and artwork requests stay outside the worker cache.
+- Validate each production shell before installation. Keep navigation tied to its build, repair evicted files online and retain the working cache on failed updates.
+- Choose **Update now** or **Later**. Updates check for edits, pending database writes and other windows before activation.
+- Keep the dependency graph, IndexedDB schema, JSON format, MIT license and third-party notices unchanged.
+
+## v0.2.0-alpha
 
 - Browse anime and manga without a keyword. Combine genres with AND, filter by format, status, start year and minimum score, and share sorted, paginated results by URL.
 - Keep pending edits while paging or toggling mobile filters. Back and Forward restore applied filters. Reject unsupported genre IDs before querying Tenrai and check both genre fields for explicit content.

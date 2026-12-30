@@ -1,6 +1,38 @@
-# SEKAI//OTAKU v0.2.0-alpha
+# SEKAI//OTAKU v0.3.0-alpha
 
-The public source tag v0.2.0-alpha identifies 7b69748. The Netlify configuration is a subsequent preparation change. No hosted deployment has been authorized.
+**Ready for owner review. Hold deployment.** This is an untagged PWA candidate based on `2d26b8a`. Merging into main may trigger production automatically. Resolve the [hosting restrictions](#personal-hosting-on-netlify) and approve that change separately. The previous public source tag v0.2.0-alpha identifies `7b69748`.
+
+## PWA quality gate
+
+All 141 existing cases and four additional eviction recovery cases passed locally. Vitest ran 61 tests. Playwright ran 21 cases each in Chromium desktop, Pixel 7 emulation, Firefox and WebKit. WebKit enables service workers explicitly for PWA cases and blocks them for the older mocked suite. ESLint, strict TypeScript and the Vite production build passed. npm audit reported zero known vulnerabilities. Only version fields changed in the package metadata and lockfile.
+
+- Local production checks covered manifest and icon MIME types, decoded dimensions, deep links, CSP, worker revalidation and the exact 12-file Cache Storage inventory. Remote artwork, API requests, private exports and injected scripts are outside the inventory.
+- Two distinct production builds exercised A → B → A, deferral, pending edits and writes, simultaneous requests, expired activation, an additional window during repair, offline restarts, JSON export and restoration, and safe cleanup. Fault injection covered missing, truncated, corrupted, interrupted and HTML fallback responses and a simulated quota failure. Unrelated caches survived.
+- A separate headless Chrome standalone app window blocked activation with a frozen second tab. Closing the second tab allowed the requested update. A frozen tab may need to be closed manually.
+- Still outstanding are physical Android and iOS installation and relaunch, actual browser storage pressure, screen-reader checks, and HTTPS routing, headers and updates through the live Netlify edge. Browser emulation and loopback checks do not establish these results.
+
+### Build and storage measurements
+
+Bytes from local production builds. Gzip totals sum each file compressed independently with Node zlib defaults. The shell row already includes application JS and CSS, the document, manifest and icons. Worker script storage is separate.
+
+| Artifact | Baseline raw | Baseline gzip | Candidate raw | Candidate gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Entry JS | 454,901 | 141,804 | 459,990 | 143,537 |
+| All JS chunks including entry | 556,083 | 171,816 | 561,172 | 173,549 |
+| CSS | 31,391 | 7,368 | 32,242 | 7,528 |
+| Worker | — | — | 9,860 | 3,974 |
+| Precache | — | — | 678,647 | 261,584 |
+
+The tested update needed another 678,690 bytes for build B, bringing the two shell bodies to 1,357,337 bytes before cleanup. Allow additional space for browser overhead, worker scripts, IndexedDB, and older caches retained while other windows remain open.
+
+Chromium 161 on unthrottled loopback took a median **105 ms** on the baseline and **109 ms** on the candidate from navigation start to the dashboard's local storage ready message. Each used seven fresh contexts with empty shelves. After worker control, closing the page and opening a new offline tab in the same context took a median **32 ms**. The baseline has no offline shell. These samples exclude browser process startup and do not predict network or phone performance.
+
+### Rollback
+
+1. Export JSON in Settings from each profile and installed app. Keep those files private. Preserve the same HTTPS origin.
+2. With separate deployment approval, restore a complete previously validated PWA build, including its matching `/sw.js`, HTML and hashed files. Verify the worker returns JavaScript with revalidation and the expected CSP. Mixing build artifacts can prevent installation.
+3. Reconnect, save edits, close other windows and use **Update now**, or close all windows and reopen. Check counts, notes, preferences, offline reload and a fresh JSON export. Never clear site data as a rollback step.
+4. The pre-PWA baseline lacks a worker. Simply redeploying it can leave installed clients on their cached version. For a first-release rollback to that baseline, prepare and test a compatible recovery or retirement worker at the same URL before proceeding.
 
 ## Publication decisions
 
@@ -26,7 +58,7 @@ Local preview checks exercise the built app and mirror [response headers](public
 2. Inspect the document response for CSP, no-referrer and X-Robots-Tag. Check that Tenrai queries and MyAnimeList images work without CSP errors. Confirm the host adds no unexpected scripts or tracking requests.
 3. On a phone, test navigation and keyboard focus, save a synthetic entry, reload, export JSON and restore it in a separate profile. Verify the backup stays local and the original profile remains unchanged.
 
-## Alpha verification
+## Historical v0.2.0-alpha verification
 
 All 117 [automated tests](README.md#quality-checks) passed with the alpha package metadata. Vitest passed 61 cases. Playwright passed 14 cases each on Chromium desktop, Pixel 7 emulation, Firefox and WebKit. Catalogue responses were mocked. ESLint, strict TypeScript and the production build passed. npm audit reported zero known vulnerabilities.
 

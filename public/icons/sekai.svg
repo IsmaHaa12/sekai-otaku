@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>SEKAI//OTAKU</title>
+  <rect width="512" height="512" fill="#c4b5fd"/>
+  <g stroke="#181818" stroke-width="15" stroke-linejoin="round">
+    <defs>
+      <path id="s" d="M237 132H122Q63 132 56 190L54 210Q48 257 97 270L157 286L154 311H47L39 368H155Q211 368 219 309L222 287Q227 242 176 228L118 213L121 189H229Z"/>
+      <path id="slash" d="M249 368L315 204H371L305 368Z"/>
+      <path id="spark" d="M342 59Q351 104 396 113Q351 122 342 167Q333 122 288 113Q333 104 342 59Z"/>
+      <g id="mark">
+        <use href="#s"/>
+        <use href="#slash"/>
+        <use href="#slash" x="89"/>
+        <use href="#spark"/>
+      </g>
+    </defs>
+    <g transform="translate(0 12)">
+      <use href="#mark" x="10" y="14" fill="#181818"/>
+      <use href="#s" fill="#fff8e7"/>
+      <use href="#slash" fill="#fde68a"/>
+      <use href="#slash" x="89" fill="#fde68a"/>
+      <use href="#spark" fill="#fff8e7"/>
+    </g>
+  </g>
+</svg>

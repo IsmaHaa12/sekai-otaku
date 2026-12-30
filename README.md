@@ -1,6 +1,6 @@
 # SEKAI//OTAKU
 
-Source tag `v0.2.0-alpha` | [MIT License](LICENSE) | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
+Preparing `v0.3.0-alpha` for review | [MIT License](LICENSE) | [Release readiness](RELEASE-READINESS.md) | [Changes](CHANGELOG.md)
 
 A personal anime, manga, and character tracker with a Soft Neo-Brutalism interface. Search the catalogue or open Discover. Add a title to start watching or reading, or favorite a character. Open My Anime, My Manga, or My Characters to edit your entries. The dashboard shows up to four recent entries per section. Use the dashboard picker for planned titles and favorite characters. Statistics summarizes current progress, with duration and appearance coverage shown where available. Settings controls the display name, dashboard sections, per-page catalogue order, shelf order and density. Resetting preferences leaves all collections intact.
 
@@ -40,6 +40,28 @@ npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
 Open [local preview](http://127.0.0.1:4173). Stop preview before starting browser tests.
+
+### Install the app
+
+Open a production build over HTTPS or on the same device's loopback address. On Android or desktop Chrome and Edge, choose the browser's install option when offered. On iPhone or iPad, use Safari's Share menu, choose **Add to Home Screen** and enable **Open as Web App** if shown. You can always use the browser directly.
+
+Export a JSON backup before installing. On Android and desktop, use the same browser profile and site address and check the shelves in the installed window. On iPhone and iPad, treat each [Home Screen installation as separate from Safari](https://web.dev/learn/pwa/detection/#ios_and_ipados_storage_isolation). Open the installed app online once. If it starts empty, use **Settings > Import JSON**, review the counts and choose **Merge backup**. Check the shelves after a reload before removing the original. Devices do not sync.
+
+### Use the tracker offline
+
+Open the production build online first and let it finish loading. To verify offline readiness, disconnect and reopen a saved collection. You can edit progress, ratings, notes and character tiers, use the dashboard picker, check statistics, change preferences, and export or restore JSON backups. Search, discovery and fresh catalogue details need a connection. Offline posters use the app mark when artwork is unavailable.
+
+The Vite build generates `dist/sw.js` from `sw.js`. Each shell version includes the original HTML and security headers, all emitted JavaScript and CSS (including lazy imports), the manifest and app icons. Installation checks response status, media type, size and SHA-256 before caching the assets. A failed candidate leaves the active version available.
+
+Only those build files enter the worker cache. Catalogue responses, remote artwork, hosting scripts, personal records and JSON exports stay outside it. The browser can evict site storage. Keep a separate private backup, especially before changing browser, device or origin.
+
+If offline launch fails, free space without clearing site data, reconnect and reopen the app at its original address. A working worker can rebuild missing shell files when the matching build is available. Verify a disconnected reload before relying on offline access. [Browser storage pressure](https://webkit.org/blog/14403/updates-to-storage-policy/) can also remove personal records. Only a separate backup can restore lost data.
+
+### Update the app
+
+When **Update available** appears, finish any edits or backup preview and close other SEKAI tabs and app windows in this browser profile. **Update now** waits for pending local writes and reloads this window once the new worker takes over. **Later** dismisses this version's notice for the tab session. Closing every app window lets the browser activate the waiting version normally. Each device and separate browser profile updates independently.
+
+The app checks on reconnection and on returning to the app, with rate limits and no polling timer. A paused update can be retried after reconnecting and saving changes. The worker retires the previous shell only after a new entry has loaded, its assets pass verification, and no other window needs the previous version. See [rollback guidance](RELEASE-READINESS.md#rollback) before reverting a hosted build.
 
 ## Personal use on Netlify
 
