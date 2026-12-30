@@ -42,6 +42,9 @@ async function installShell() {
   const exists = await caches.has(cacheName)
   const cache = await caches.open(cacheName)
   try {
+    // The document is the completion marker. A failed repair must leave it
+    // missing even if earlier writes restored every missing asset key.
+    if (exists) await cache.delete('/index.html')
     for (const [index, asset] of shell.assets.entries()) {
       await cache.put(asset.url, responses[index])
     }
