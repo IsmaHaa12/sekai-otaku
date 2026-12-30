@@ -49,6 +49,7 @@ function FilterPanel({ kind, genres, applied, apply }: FilterProps) {
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <form className="browse-panel panel" aria-label="Discovery filters" id="browse-filters" data-open={open}
+        data-pending-edit={browseParams(kind, draft).toString() !== filterKey}
         onSubmit={event => { event.preventDefault(); submit(draft) }}>
         <fieldset aria-describedby="genre-help">
           <legend>Genres</legend>

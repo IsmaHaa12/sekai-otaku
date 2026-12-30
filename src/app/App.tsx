@@ -11,6 +11,7 @@ import { CataloguePage, DiscoveryPage } from '../features/catalogue/CataloguePag
 import { DetailPage } from '../features/catalogue/DetailPage'
 import { media } from '../features/catalogue/shared'
 import { Dashboard, Library } from '../features/collection/Library'
+import { Connection } from './Connection'
 
 const pages = [
   { path: '/', label: 'Dashboard', icon: House, tone: 'lavender', description: '' },
@@ -99,22 +100,24 @@ export function App() {
       <Navigation />
 
       <main id="main" tabIndex={-1} className="content">
-        <Routes>
-          <Route index element={<Dashboard />} />
-          <Route path="/library/anime" element={<Library key="anime" kind="anime" />} />
-          <Route path="/library/manga" element={<Library key="manga" kind="manga" />} />
-          <Route path="/library/characters" element={<Library key="character" kind="character" />} />
-          <Route path="/discover" element={<DiscoveryPage />} />
-          <Route path="/anime" element={<CataloguePage key="anime" kind="anime" />} />
-          <Route path="/manga" element={<CataloguePage key="manga" kind="manga" />} />
-          <Route path="/characters" element={<CataloguePage key="character" kind="character" />} />
-          <Route path="/anime/:malId" element={<DetailPage kind="anime" />} />
-          <Route path="/manga/:malId" element={<DetailPage kind="manga" />} />
-          <Route path="/characters/:malId" element={<DetailPage kind="character" />} />
-          <Route path="/statistics" element={<StatisticsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<MissingPage />} />
-        </Routes>
+        <Connection>
+          <Routes>
+            <Route index element={<Dashboard />} />
+            <Route path="/library/anime" element={<Library key="anime" kind="anime" />} />
+            <Route path="/library/manga" element={<Library key="manga" kind="manga" />} />
+            <Route path="/library/characters" element={<Library key="character" kind="character" />} />
+            <Route path="/discover" element={<DiscoveryPage />} />
+            <Route path="/anime" element={<CataloguePage key="anime" kind="anime" />} />
+            <Route path="/manga" element={<CataloguePage key="manga" kind="manga" />} />
+            <Route path="/characters" element={<CataloguePage key="character" kind="character" />} />
+            <Route path="/anime/:malId" element={<DetailPage kind="anime" />} />
+            <Route path="/manga/:malId" element={<DetailPage kind="manga" />} />
+            <Route path="/characters/:malId" element={<DetailPage kind="character" />} />
+            <Route path="/statistics" element={<StatisticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<MissingPage />} />
+          </Routes>
+        </Connection>
       </main>
     </div>
   )

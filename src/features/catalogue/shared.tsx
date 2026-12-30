@@ -1,9 +1,10 @@
 import { SaveControl } from '../collection/Controls'
 import { usePreferences } from '../../lib/db/preferences'
-import { ArrowLeft, ArrowRight, BookOpen, Clapperboard, ImageOff, Users } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, Clapperboard, Users } from 'lucide-react'
+import { useContext, useState } from 'react'
+import { OfflineContext } from '../../app/Connection'
 import { Link, useLocation } from 'react-router'
-import { Button, Panel } from '../../components/ui'
+import { ActionLink, Button, Panel } from '../../components/ui'
 import { MetadataError, workFormats } from '../../lib/api/metadata'
 import type { MediaKind, MetadataPage, MetadataSummary } from '../../lib/api/metadata'
 
@@ -18,6 +19,7 @@ export function detailPath(kind: MediaKind, malId: number) {
 }
 
 export async function getMetadataProvider() {
+  if (!navigator.onLine) throw new MetadataError('Offline', 'network')
   const { metadataProvider } = await import('../../lib/api/tenrai')
   return metadataProvider
 }
@@ -68,19 +70,19 @@ export function Attribution() {
 }
 
 export function Poster({ url, eager = false }: { url: string | null; eager?: boolean }) {
+  const offline = useContext(OfflineContext)
   const [image, setImage] = useState<{ url: string; loaded: boolean }>()
   const status = image?.url === url ? image?.loaded : undefined
+  const available = url && status !== false && (!offline || status === true)
   return (
     <div className="poster">
-      {url && status !== false && (
+      {available ? (
         <img src={url} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'}
           referrerPolicy="no-referrer" data-loaded={status === true}
           onLoad={() => setImage({ url, loaded: true })} onError={() => setImage({ url, loaded: false })} />
-      )}
-      {(!url || status === false) && (
+      ) : (
         <span className="poster-placeholder" aria-hidden="true">
-          <ImageOff size={25} strokeWidth={1.6} />
-          No image
+          {offline && url ? 'Art offline' : 'No image'}
         </span>
       )}
     </div>
@@ -143,6 +145,13 @@ export function Notice({ title, children }: { title: string; children?: React.Re
 }
 
 export function CatalogueError({ error, retry }: { error: Error; retry: () => void }) {
+  const offline = useContext(OfflineContext)
+  if (offline) return (
+    <Notice title="Catalogue offline">
+      <p role="status">Reconnect to load catalogue results and details.</p>
+      <ActionLink className="control-neutral" to="/">Back to dashboard</ActionLink>
+    </Notice>
+  )
   let title = 'Catalogue temporarily unavailable'
   let message = 'The catalogue could not be reached. Check your connection and try again.'
   if (error instanceof MetadataError) {

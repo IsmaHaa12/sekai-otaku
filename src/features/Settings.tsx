@@ -54,7 +54,7 @@ function Backup() {
       <h2>Backup & restore</h2>
       <p>Collections live in this browser profile at this site address. A different domain or port has separate storage.
         Browsers can evict data under storage pressure, and clearing site data erases it. Export regularly and keep the file safe. It includes personal notes.</p>
-      <fieldset disabled={busy} className="backup-actions">
+      <fieldset disabled={busy} data-pending-edit={busy || !!preview} className="backup-actions">
         <Button onClick={() => void run(download)}><Download size={18} /> Export JSON</Button>
         <label className="control control-neutral"><Upload size={18} /> Import JSON
           <input className="sr-only" type="file" accept=".json,application/json" onChange={(event) => {
@@ -121,7 +121,9 @@ function Preferences() {
   return (
     <Panel className="insight">
       <h2>Preferences</h2>
-      <form key={JSON.stringify(values) + reset} onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget) }}>
+      <form key={JSON.stringify(values) + reset}
+        onChange={event => { event.currentTarget.dataset.pendingEdit = 'true' }}
+        onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget) }}>
         <div className="library-filters">
           <label>Display name<input name="displayName" maxLength={60} defaultValue={values.displayName} placeholder="Optional" /></label>
           <label>Catalogue order<select name="catalogue" defaultValue={values.catalogue}>
